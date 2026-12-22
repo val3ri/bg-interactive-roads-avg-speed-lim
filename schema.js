@@ -46,8 +46,11 @@ function buildLines(roads) {
   });
 }
 
-window.createRoadSchema = function ({ root, roads, t, english, pointName, badge, fmtKm, onSelect, onHover }) {
+window.createRoadSchema = function ({ root, total, jump, roads, t, english, pointName, badge, fmtKm, onSelect, onHover }) {
   const lines = buildLines(roads);
+  const count = (key, n) => t(`schema.${key}${n === 1 ? 'One' : 'Many'}`, { n });
+  const code = line => (english ? line.code : line.code.replace('A', 'А')); // Cyrillic А on Bulgarian signs
+  const codeClass = line => `s-code s-${/^A/.test(line.code) ? 'highway' : 'main'}`;
   const end = e => (e ? e[english ? 1 : 0] : '');
 
   root.innerHTML = lines.map((line, i) => {
@@ -60,10 +63,10 @@ window.createRoadSchema = function ({ root, roads, t, english, pointName, badge,
     // The name without the code: "АМ Тракия", "Trakia Motorway"; first-class roads have only a code
     const name = line.name === line.code ? '' : line.name.replace(`${line.code} `, '');
     return `
-    <section class="s-road" data-line="${i}" aria-label="${line.name}">
+    <section class="s-road" data-line="${i}" tabindex="-1" aria-label="${line.name}">
       <header>
-        <span class="s-code s-${/^A/.test(line.code) ? 'highway' : 'main'}">${english ? line.code : line.code.replace('A', 'А')}</span>
-        <span class="s-title">${name ? `<b>${name}</b>` : ''}${line.from ? `<span>${end(line.from)} → ${end(line.to)}</span>` : ''}</span>
+        <span class="${codeClass(line)}">${code(line)}</span>
+        <span class="s-title">${name ? `<b>${name}</b>` : ''}<span>${line.from ? `${end(line.from)} → ${end(line.to)} · ` : ''}<span class="s-count"></span></span></span>
         ${limits.length === 1 ? `<span class="s-limit" role="img" aria-label="${limits[0]} ${t('units.speed')}">${limits[0]}</span>` : ''}
       </header>
       <div class="s-track">
@@ -73,6 +76,17 @@ window.createRoadSchema = function ({ root, roads, t, english, pointName, badge,
       </div>
     </section>`;
   }).join('');
+
+  jump.setAttribute('aria-label', t('schema.jump'));
+  jump.innerHTML = lines.map((line, i) => `<button type="button" data-line="${i}" aria-label="${t('schema.jump')} ${line.name}"><span class="${codeClass(line)}">${code(line)}</span></button>`).join('');
+  const cards = [...root.querySelectorAll('.s-road')];
+  jump.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const card = cards[b.dataset.line];
+    card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    card.focus({ preventScroll: true });
+  });
 
   const buttons = new Map([...root.querySelectorAll('.s-section')].map(b => [b.dataset.id, b]));
   root.addEventListener('click', e => { const b = e.target.closest('.s-section'); if (b) onSelect(b.dataset.id); });
@@ -110,7 +124,17 @@ window.createRoadSchema = function ({ root, roads, t, english, pointName, badge,
     layout,
     // Roads without a match disappear, other sections of the remaining roads stay as faint context
     update({ matches, selectedId }) {
-      root.querySelectorAll('.s-road').forEach((el, i) => { el.hidden = !lines[i].sections.some(s => matches(s.road)); });
+      cards.forEach((el, i) => {
+        const all = lines[i].sections.length, shown = lines[i].sections.filter(s => matches(s.road)).length;
+        el.hidden = jump.children[i].hidden = !shown;
+        el.querySelector('.s-count').textContent = shown === all ? count('section', all) : t('schema.shown', { n: shown, sections: count('section', all) });
+      });
+      const found = roads.filter(matches), pending = found.filter(r => r.pending).length, active = found.length - pending;
+      const parts = { active: count('active', active), pending: count('pending', pending) };
+      const text = !found.length ? t('panel.noResults')
+        : t('schema.total', { sections: count('section', found.length), roads: count('road', cards.filter(el => !el.hidden).length) })
+          + (pending ? ` · ${active ? t('schema.split', parts) : parts.pending}` : '');
+      if (total.textContent !== text) total.textContent = text;
       roads.forEach(r => {
         const b = buttons.get(r.id), on = matches(r);
         b.classList.toggle('s-off', !on);

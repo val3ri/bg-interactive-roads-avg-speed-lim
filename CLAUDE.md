@@ -81,7 +81,7 @@ Each road segment contains:
 
 ### Changing Scripts, Styles or Data
 
-Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222-3`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
+Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222-4`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
 
 The date of the data is in `brand.updated`, `header.title` and `pages.about.noteText` in both locale files, and in the matching static text of the pages. Static text in the HTML must equal the locale text.
 

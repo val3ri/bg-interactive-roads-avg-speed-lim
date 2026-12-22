@@ -535,7 +535,7 @@ function showCamera(latlng) {
 
 // ===== MAP / DIAGRAM =====
 const schema = window.createRoadSchema({
-  root: document.getElementById('schema-roads'), roads, t, badge, fmtKm,
+  root: document.getElementById('schema-roads'), total: document.getElementById('schema-total'), jump: document.getElementById('schema-jump'), roads, t, badge, fmtKm,
   english: currentLanguage === 'en', pointName: getPointDisplayName,
   onSelect: id => selectRoad(id), onHover: highlightRow,
 });
@@ -567,7 +567,7 @@ function savedView() {
 
 let openedFromSchema = false;
 function selectRoad(id) {
-  openedFromSchema = Boolean(document.activeElement && document.activeElement.closest('#schema'));
+  openedFromSchema = Boolean(document.activeElement && document.activeElement.closest('#schema-view'));
   selectedId = id;
   renderDetail(roadById.get(id));
   panel.classList.add('show-detail');
@@ -692,7 +692,7 @@ document.getElementById('brand').addEventListener('click', e => {
   clearSelection();
   if (isSheet()) setSheet('peek');
   showAll();
-  document.getElementById('schema').scrollTop = 0;
+  document.getElementById('schema-view').scrollTop = 0;
 });
 
 function renderLegend() {
@@ -714,7 +714,7 @@ renderSummary(); renderChips(); renderList(); renderLegend(); updateLabels();
 setSheet('peek');
 updateSchema();
 requestAnimationFrame(() => { showAll(); setView(savedView()); });
-new ResizeObserver(() => { if (isSchema()) schema.layout(); }).observe(document.getElementById('schema'));
+new ResizeObserver(() => { if (isSchema()) schema.layout(); }).observe(document.getElementById('schema-view'));
 
 // Rotating the phone changes the layout, so frame the map again (but not when the browser bar hides)
 const modeKey = () => [isSide(), isSheet(), window.innerWidth].join();
