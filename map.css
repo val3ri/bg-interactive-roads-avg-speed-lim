@@ -19,8 +19,8 @@ body.map-page { height: 100%; padding: 0; overflow: hidden; line-height: normal;
   0%, 100% { stroke-opacity: .0; stroke-width: 6px; }
   50% { stroke-opacity: .35; stroke-width: 16px; }
 }
-.raster-tiles { filter: saturate(.45); }
-:root[data-theme="dark"] .raster-tiles { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(.85); }
+.raster-tiles { filter: saturate(.6) brightness(.96); }
+:root[data-theme="dark"] .raster-tiles { filter: invert(1) grayscale(1) sepia(.55) hue-rotate(185deg) contrast(.62) brightness(1.05); }
 
 /* camera labels, shown from zoom 10 */
 .cam-label.leaflet-tooltip {

@@ -52,7 +52,7 @@ Each road segment contains:
 - Phones in portrait get a draggable bottom sheet (peek, half, full), phones in landscape a narrow side panel
 - "New" sections are the latest batch by `added_on` (or `active_since`); `status: "pending"` sections are grey, dashed and left out of all totals
 - `active_since` of sections with `added_on` is the date BG Toll published them, so the details call it "published"
-- Vector basemap from OpenFreeMap through MapLibre, loaded after the sections; without WebGL or the CDN it falls back to OpenStreetMap tiles
+- Vector basemap from OpenFreeMap through MapLibre, with the layers recoloured per theme (`MAP_COLORS`), loaded after the sections; without WebGL or the CDN it falls back to OpenStreetMap tiles
 
 **Theme**
 - Follows the system until the visitor picks one (`localStorage.theme`); an inline script in each `<head>` applies it before the first paint
@@ -76,7 +76,7 @@ Each road segment contains:
 
 ### Changing Scripts, Styles or Data
 
-Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
+Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222-2`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
 
 The date of the data is in `brand.updated`, `header.title` and `pages.about.noteText` in both locale files, and in the matching static text of the pages. Static text in the HTML must equal the locale text.
 
