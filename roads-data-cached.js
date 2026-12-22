@@ -6889,7 +6889,7 @@ const ROAD_TRACKS = {
       "startPoint": {
         "name": "Покровник",
         "description": "Камерите са на метална конструкция над пътя",
-        "image": "pokorvnik.jpg",
+        "image": "pokrovnik.jpg",
         "coordinates": [
           41.991964,
           23.054048
