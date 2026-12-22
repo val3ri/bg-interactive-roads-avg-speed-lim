@@ -2,72 +2,31 @@
     const DEFAULT_LANGUAGE = 'bg';
     const SUPPORTED_LANGUAGES = ['bg', 'en'];
 
-    function getLanguageFromUrl() {
-        const params = new URLSearchParams(window.location.search);
-        return params.get('lang');
-    }
-
-    function getStoredLanguage() {
-        try {
-            return localStorage.getItem('preferredLanguage');
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function getLanguageFromPath() {
-        return window.location.pathname.startsWith('/en/') ? 'en' : null;
-    }
-
+    // Each language has its own static pages; ?lang= only overrides the UI texts
     function resolveLanguage() {
-        const urlLanguage = getLanguageFromUrl();
+        const urlLanguage = new URLSearchParams(window.location.search).get('lang');
         if (SUPPORTED_LANGUAGES.includes(urlLanguage)) {
-            storeLanguage(urlLanguage);
             return urlLanguage;
         }
 
-        const pathLanguage = getLanguageFromPath();
-        if (SUPPORTED_LANGUAGES.includes(pathLanguage)) {
-            storeLanguage(pathLanguage);
-            return pathLanguage;
-        }
-
-        storeLanguage(DEFAULT_LANGUAGE);
-        return DEFAULT_LANGUAGE;
-    }
-
-    function storeLanguage(language) {
-        try {
-            localStorage.setItem('preferredLanguage', language);
-        } catch (error) {
-            return;
-        }
+        return window.location.pathname.startsWith('/en/') ? 'en' : DEFAULT_LANGUAGE;
     }
 
     const currentLanguage = resolveLanguage();
-    const translations = window.AppLocales[currentLanguage] || window.AppLocales[DEFAULT_LANGUAGE];
+    const translations = window.AppLocales[currentLanguage];
     const fallbackTranslations = window.AppLocales[DEFAULT_LANGUAGE];
 
-    function t(key) {
-        const translatedValue = key.split('.').reduce((value, part) => {
-            if (value && Object.prototype.hasOwnProperty.call(value, part)) {
-                return value[part];
-            }
+    function lookup(dictionary, key) {
+        return key.split('.').reduce(
+            (value, part) => (value && Object.prototype.hasOwnProperty.call(value, part) ? value[part] : undefined),
+            dictionary
+        );
+    }
 
-            return undefined;
-        }, translations);
-
-        if (translatedValue) {
-            return translatedValue;
-        }
-
-        return key.split('.').reduce((value, part) => {
-            if (value && Object.prototype.hasOwnProperty.call(value, part)) {
-                return value[part];
-            }
-
-            return undefined;
-        }, fallbackTranslations) || key;
+    // t('detail.fasterHint', { time: '6:12' }) replaces {time} in the text
+    function t(key, params = {}) {
+        const text = lookup(translations, key) || lookup(fallbackTranslations, key) || key;
+        return Object.entries(params).reduce((result, [name, value]) => result.replace(`{${name}}`, value), text);
     }
 
     function setMetaContent(selector, content) {
@@ -78,7 +37,7 @@
     }
 
     function applyStaticTranslations() {
-        const pageId = document.body ? document.body.dataset.page : null;
+        const pageId = document.body.dataset.page;
         const metaPrefix = pageId ? `pages.${pageId}.meta` : 'meta';
         const pageTitle = t(`${metaPrefix}.title`);
         const pageDescription = t(`${metaPrefix}.description`);
@@ -103,58 +62,20 @@
             element.innerHTML = t(element.dataset.i18nHtml);
         });
 
-        document.querySelectorAll('[data-lang-option]').forEach((element) => {
-            element.classList.toggle('active', element.dataset.langOption === currentLanguage);
-        });
-    }
-
-    function setLanguage(language) {
-        if (!SUPPORTED_LANGUAGES.includes(language)) {
-            return;
-        }
-
-        storeLanguage(language);
-        window.location.href = getLocalizedUrl(language);
-    }
-
-    function getLocalizedUrl(language) {
-        const url = new URL(window.location.href);
-        const fileName = url.pathname.split('/').pop() || 'index.html';
-        const normalizedFileName = fileName === '' ? 'index.html' : fileName;
-        const extensionlessFileName = normalizedFileName.replace(/\.html$/, '');
-        const pageFile = extensionlessFileName === 'index' ? '' : extensionlessFileName;
-
-        url.searchParams.delete('lang');
-        url.pathname = language === 'en'
-            ? `/en/${pageFile}`
-            : `/${pageFile}`;
-
-        return url.toString();
-    }
-
-    function attachLanguageSwitcher() {
-        document.querySelectorAll('[data-lang-option]').forEach((element) => {
-            element.addEventListener('click', () => {
-                setLanguage(element.dataset.langOption);
+        // data-i18n-attr="aria-label:nav.menu;title:nav.menu"
+        document.querySelectorAll('[data-i18n-attr]').forEach((element) => {
+            element.dataset.i18nAttr.split(';').forEach((pair) => {
+                const [attribute, key] = pair.split(':');
+                element.setAttribute(attribute, t(key));
             });
         });
     }
 
-    function init() {
-        applyStaticTranslations();
-        attachLanguageSwitcher();
-    }
-
-    window.AppI18n = {
-        currentLanguage,
-        t,
-        applyStaticTranslations,
-        setLanguage
-    };
+    window.AppI18n = { currentLanguage, t };
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', applyStaticTranslations);
     } else {
-        init();
+        applyStaticTranslations();
     }
 })();

@@ -26,9 +26,12 @@
 - `en/index.html` - основна карта на английски.
 - `globi-sredna-skorost.html`, `statistika.html`, `za-kartata.html` - допълнителни публични страници на български.
 - `en/globi-sredna-skorost.html`, `en/statistika.html`, `en/za-kartata.html` - допълнителни публични страници на английски.
-- `map-script.js` - Leaflet карта, контроли, легенда, popup-и и display имена за английски режим.
-- `i18n.js` - helper за динамични UI текстове и езиков превключвател.
-- `locales/bg.js`, `locales/en.js` - речници за динамични текстове.
+- `map-script.js` - картата: Leaflet, панел със списък, търсене и детайли, display имена за английски режим.
+- `statistics.js` - таблица и графики на страницата със статистика.
+- `site.js` - обща логика: светла/тъмна тема и мобилно меню.
+- `site.css` - общ стил, цветове и информационни страници; `map.css` - само за картата.
+- `i18n.js` - helper за UI текстовете.
+- `locales/bg.js`, `locales/en.js` - речници за всички UI текстове.
 - `roads-data-cached.js` - generated/cache файл с координати и данни за отсечките.
 - `cache-generator/roads-config.js` - source конфигурация за генериране на cached данните. Това е repo tool и е блокиран публично чрез Cloudflare Pages Function.
 - `camera-images/` - снимки на камерите.
@@ -57,16 +60,18 @@
 
 ## Разработка и тест
 
-Няма build процес. За локален тест може да се отвори HTML файл директно или да се пусне static server:
+Няма build процес. За локален тест:
 
 ```bash
-python3 -m http.server 4173
+python3 serve.py
 ```
 
 След това:
 
-- `http://localhost:4173/`
-- `http://localhost:4173/en/`
+- `http://localhost:8000/`
+- `http://localhost:8000/en/`
+
+При промяна на `.js` или `.css` файл (включително `roads-data-cached.js`) увеличете версията `?v=` във всички HTML файлове, защото браузърите ги пазят 4 часа.
 
 ## Данни
 

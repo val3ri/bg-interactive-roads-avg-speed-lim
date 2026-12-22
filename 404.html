@@ -2,30 +2,56 @@
 <html lang="bg">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>Страницата не е намерена | Камери за средна скорост в България</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/png" href="/speedometer.png">
+    <script>
+        // Before the first paint: the chosen theme, otherwise the system one (see site.js)
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('theme'); } catch (error) { /* storage is blocked */ }
+            document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="/site.css?v=20261222">
 </head>
-<body class="info-page">
-    <header class="site-header">
-        <nav class="main-nav" aria-label="Основна навигация">
-            <a href="/" class="brand">Средна скорост България</a>
-            <div class="nav-links">
-                <a href="/">Карта</a>
-                <a href="/za-kartata">За картата</a>
-                <a href="/globi-sredna-skorost">Глоби</a>
-                <a href="/statistika">Статистика</a>
-            </div>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">140</span>
+            <span class="brand-text"><strong><span>Средна скорост</span><em> · България</em></strong><small>Данни към 22.12.2026</small></span>
+        </a>
+        <nav class="nav" aria-label="Основно меню">
+            <a href="/">Карта</a>
+            <a href="/globi-sredna-skorost">Глоби</a>
+            <a href="/statistika">Статистика</a>
+            <a href="/za-kartata">За картата</a>
         </nav>
+        <div class="top-actions">
+            <span class="seg"><a href="/" hreflang="bg" lang="bg" aria-current="true">BG</a><a href="/en/" hreflang="en" lang="en">EN</a></span>
+            <button type="button" class="icon-btn" id="theme-button" title="Смени темата" aria-label="Смени темата"></button>
+            <button type="button" class="icon-btn menu-btn" id="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </div>
     </header>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Меню">
+        <a href="/">Карта</a>
+        <a href="/globi-sredna-skorost">Глоби</a>
+        <a href="/statistika">Статистика</a>
+        <a href="/za-kartata">За картата</a>
+        <div class="menu-seg"><span>Език</span> <span class="seg"><a href="/" hreflang="bg" lang="bg" aria-current="true">BG</a><a href="/en/" hreflang="en" lang="en">EN</a></span></div>
+    </nav>
 
-    <main class="page-container">
-        <section class="content-section">
+    <main class="page">
+        <article class="card">
             <h1>Страницата не е намерена</h1>
             <p>Тази страница не съществува или не е част от публичния сайт.</p>
-            <p><a href="/">Върни се към картата</a></p>
-        </section>
+            <a href="/" class="btn">Върни се към картата</a>
+        </article>
     </main>
+    <script src="/site.js?v=20261222"></script>
 </body>
 </html>
