@@ -234,7 +234,7 @@ const ROAD_TRACKS = {
                 name: "Кръстина",
                 "description": "Камерите са на мост, към който няма отбивка",
                 "image": "krastina.jpg",
-                coordinates: [42.5891704, 27.226427]
+                coordinates: [42.589252, 27.226724]
             },
             endPoint: {
                 name: "Ветрен",
