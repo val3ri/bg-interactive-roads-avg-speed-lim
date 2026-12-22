@@ -27,6 +27,8 @@
 - `globi-sredna-skorost.html`, `statistika.html`, `za-kartata.html` - допълнителни публични страници на български.
 - `en/globi-sredna-skorost.html`, `en/statistika.html`, `en/za-kartata.html` - допълнителни публични страници на английски.
 - `map-script.js` - картата: Leaflet, панел със списък, търсене и детайли, display имена за английски режим.
+- `schema.js` - схема на отсечките: по една линия за всеки път, генерирана от координатите.
+- `bulgaria-outline.js` - опростен контур на България (OpenStreetMap, ODbL).
 - `statistics.js` - таблица и графики на страницата със статистика.
 - `site.js` - обща логика: светла/тъмна тема и мобилно меню.
 - `site.css` - общ стил, цветове и информационни страници; `map.css` - само за картата.

@@ -163,8 +163,8 @@ if (isMobile()) map.attributionControl.setPrefix(false); // only the required cr
 // Both themes use the Positron style with its layers recoloured, so names and roads stay the same.
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const MAP_COLORS = {
-  light: { land: '#e4e9e2', water: '#a3c4dc', green: '#c5d9ba', town: '#d5d9d6', building: '#cdd2d0', road: '#ffffff', casing: '#b3bcc7', rail: '#bcc4cd', border: '#8290a3', label: '#1e293b', halo: 'rgba(255,255,255,.85)', waterLabel: '#264b68', shield: 1 },
-  dark: { land: '#303c51', water: '#1c2c47', green: '#32494d', town: '#3a485f', building: '#404e65', road: '#53647f', casing: '#404e65', rail: '#495871', border: '#7f91ad', label: '#ccd6e4', halo: 'rgba(24,32,46,.85)', waterLabel: '#8fb0d4', shield: .65 },
+  light: { land: '#eef1ea', water: '#a3c4dc', abroad: '#cfd7de', green: '#c5d9ba', town: '#d5d9d6', building: '#cdd2d0', road: '#ffffff', mainRoad: '#a3aebb', casing: '#b3bcc7', rail: '#bcc4cd', border: '#8290a3', label: '#1e293b', halo: 'rgba(255,255,255,.85)', waterLabel: '#264b68', shield: 1 },
+  dark: { land: '#354259', water: '#1c2c47', abroad: '#222c3c', green: '#32494d', town: '#3a485f', building: '#404e65', road: '#53647f', mainRoad: '#64758f', casing: '#404e65', rail: '#495871', border: '#7f91ad', label: '#ccd6e4', halo: 'rgba(24,32,46,.85)', waterLabel: '#8fb0d4', shield: .65 },
 };
 const MAPLIBRE = [
   ['link', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css', 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'],
@@ -181,6 +181,59 @@ const loadAsset = ([tag, url, integrity]) => new Promise((resolve, reject) => {
 const currentTheme = () => document.documentElement.dataset.theme;
 let basemap = null;
 let baseStyle = null;
+
+// Zoomed out, only the country, the main roads and the big cities are drawn; the rest returns close to the cameras
+const DETAIL_ZOOM = 11;
+const HIDDEN_WHEN_ZOOMED_OUT = /^(park|landcover_wood|landuse_residential|building|waterway$|highway_minor|highway_path|railway|boundary_3|label_village|label_other)/;
+const OUTLINE = { type: 'Polygon', coordinates: [window.BULGARIA_OUTLINE] };
+const ABROAD = { type: 'Polygon', coordinates: [[[10, 30], [40, 30], [40, 55], [10, 55], [10, 30]], window.BULGARIA_OUTLINE] };
+// The tiles have names in many languages; one language instead of two keeps the labels short
+const PLACE_NAME = currentLanguage === 'en'
+  ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']]
+  : ['coalesce', ['get', 'name:bg'], ['get', 'name:nonlatin'], ['get', 'name']];
+
+const NAME_BELOW = ['Sofia', 'Plovdiv', 'Pazardzhik', 'Shumen', 'Yambol', 'Pernik', 'Burgas'];
+const NAME_RIGHT = ['Veliko Tarnovo', 'Dupnitsa', 'Blagoevgrad', 'Vidin'];
+
+function simplify(style, c) {
+  const layers = [];
+  for (const layer of style.layers) {
+    const { id } = layer;
+    if (id === 'label_state') continue;
+    if (HIDDEN_WHEN_ZOOMED_OUT.test(id)) layer.minzoom = Math.max(layer.minzoom || 0, DETAIL_ZOOM);
+    if (id === 'highway_major_subtle') { // up to zoom 11: only first-class roads
+      layer.filter = ['all', layer.filter, ['match', ['get', 'class'], ['trunk', 'primary'], true, false]];
+      layer.paint['line-color'] = c.mainRoad;
+      layer.paint['line-width'] = ['interpolate', ['linear'], ['zoom'], 6, .8, 10, 2];
+    }
+    if (/^label_(city|town)/.test(id)) {
+      layer.filter = ['any', ['all', layer.filter, ['within', OUTLINE]], ['all', ['>=', ['zoom'], DETAIL_ZOOM], layer.filter]];
+      if (id === 'label_town') layer.minzoom = 9;
+      // the sections are drawn over the names, so each name stands on the side its sections leave free
+      const side = (below, right, above) => ['match', ['get', 'name:en'], NAME_BELOW, below, NAME_RIGHT, right, above];
+      Object.assign(layer.layout, {
+        'text-anchor': side('top', 'left', 'bottom'),
+        'text-justify': side('center', 'left', 'center'),
+        'text-offset': side(['literal', [0, .6]], ['literal', [.8, .3]], ['literal', [0, -.5]]),
+      });
+    }
+    if (/^label_country/.test(id)) {
+      layer.filter = ['all', layer.filter, ['!=', ['get', 'iso_a2'], 'BG']];
+      layer.paint['text-color'] = c.border;
+    }
+    if (/^label/.test(id)) layer.layout['text-field'] = PLACE_NAME;
+    if (id === 'boundary_3') { // above the roads, below the borders and the names
+      const water = style.layers.find(l => l.id === 'water');
+      layers.push(
+        { id: 'abroad', type: 'fill', source: 'abroad', maxzoom: DETAIL_ZOOM, paint: { 'fill-color': c.abroad, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 1, DETAIL_ZOOM, 0] } },
+        { ...water, id: 'water_top', maxzoom: DETAIL_ZOOM },
+      );
+    }
+    layers.push(layer);
+  }
+  style.layers = layers;
+  style.sources.abroad = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: ABROAD } };
+}
 
 function themedStyle() {
   const c = MAP_COLORS[currentTheme()];
@@ -206,6 +259,7 @@ function themedStyle() {
     if (type === 'fill') { paint['fill-color'] = color; delete paint['fill-outline-color']; }
     if (id === 'landcover_wood') paint['fill-opacity'] = .75; // Positron hides forests when zoomed out
   }
+  simplify(style, c);
   return style;
 }
 
@@ -352,6 +406,7 @@ function applyFilterToMap() {
     if (show) l.nodes.forEach(n => visibleNodes.add(n));
   });
   nodeIndex.forEach(n => (visibleNodes.has(n) ? n.addTo(map).bringToFront() : map.removeLayer(n)));
+  updateSchema();
 }
 
 function renderList() {
@@ -381,7 +436,9 @@ rows.addEventListener('click', e => {
 });
 ['mouseover', 'mouseout'].forEach(type => rows.addEventListener(type, e => {
   const row = e.target.closest('.row');
-  if (row && !selectedId) layers.get(row.dataset.id).line.setStyle({ weight: type === 'mouseover' ? 7 : 4.5 });
+  if (!row) return;
+  schema.highlight(row.dataset.id, type === 'mouseover');
+  if (!selectedId) layers.get(row.dataset.id).line.setStyle({ weight: type === 'mouseover' ? 7 : 4.5 });
 }));
 // Tabbing into the list while the sheet is almost closed opens it
 document.getElementById('list').addEventListener('focusin', e => {
@@ -455,7 +512,7 @@ function fitTo(latlngs, overview = false) {
   if (!isMobile()) { map.fitBounds(b, { paddingTopLeft: [panel.offsetWidth + 60, 60], paddingBottomRight: [60, 60], maxZoom: 13 }); return; }
   const [l, t, r, bt] = mapInsets();
   // top: room for the camera label, bottom: room for the map credits
-  const side = overview ? 20 : 28, top = overview ? 16 : 38;
+  const side = overview ? 20 : 28, top = overview ? 64 : 38; // overview: below the map / diagram switch
   const fit = right => map.fitBounds(b, { paddingTopLeft: [l + side, t + top], paddingBottomRight: [r + right, bt + 26], maxZoom: 13, animate: false });
   fit(side);
   const z = document.querySelector('.leaflet-control-zoom').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
@@ -464,6 +521,7 @@ function fitTo(latlngs, overview = false) {
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function showCamera(latlng) {
+  if (isSchema()) setView('map');
   let center = latlng;
   if (isMobile()) {
     if (isSheet()) setSheet('half');
@@ -475,7 +533,41 @@ function showCamera(latlng) {
   else map.flyTo(center, 15, { duration: .8 });
 }
 
+// ===== MAP / DIAGRAM =====
+const schema = window.createRoadSchema({
+  root: document.getElementById('schema-roads'), roads, t, badge, fmtKm,
+  english: currentLanguage === 'en', pointName: getPointDisplayName,
+  onSelect: id => selectRoad(id), onHover: highlightRow,
+});
+const isSchema = () => document.body.dataset.view === 'schema';
+function updateSchema() { schema.update({ matches, selectedId }); if (isSchema()) schema.layout(); }
+
+function setView(view) {
+  document.body.dataset.view = view;
+  document.querySelectorAll('#view-switch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+  if (view === 'schema') {
+    schema.layout();
+    if (selectedId) schema.reveal(selectedId);
+  } else if (!basemapRequested) {
+    basemapRequested = true; // visitors who only use the diagram do not download the map
+    loadBasemap();
+  }
+}
+let basemapRequested = false;
+document.getElementById('view-switch').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  setView(button.dataset.view);
+  try { localStorage.setItem('view', button.dataset.view); } catch (error) { /* private mode */ }
+});
+function savedView() {
+  if (location.hash === '#schema') return 'schema'; // shareable link to the diagram
+  try { return localStorage.getItem('view') === 'schema' ? 'schema' : 'map'; } catch (error) { return 'map'; }
+}
+
+let openedFromSchema = false;
 function selectRoad(id) {
+  openedFromSchema = Boolean(document.activeElement && document.activeElement.closest('#schema'));
   selectedId = id;
   renderDetail(roadById.get(id));
   panel.classList.add('show-detail');
@@ -483,14 +575,19 @@ function selectRoad(id) {
   detail.scrollTop = 0;
   document.getElementById('back').focus({ preventScroll: true });
   applySelectionStyles();
-  requestAnimationFrame(() => fitTo(roadById.get(id).coords));
+  updateSchema();
+  requestAnimationFrame(() => {
+    fitTo(roadById.get(id).coords);
+    if (isSchema()) schema.reveal(id);
+  });
 }
 function clearSelection() {
-  const row = selectedId && rowFor(selectedId);
+  const id = selectedId, row = id && rowFor(id);
   selectedId = null;
   panel.classList.remove('show-detail');
-  applySelectionStyles();
-  if (row) row.focus({ preventScroll: true });
+  applySelectionStyles(); updateSchema();
+  if (id && openedFromSchema && isSchema()) schema.focus(id);
+  else if (row) row.focus({ preventScroll: true });
 }
 function showAll() { fitTo(roads.flatMap(r => r.coords), true); }
 
@@ -595,13 +692,15 @@ document.getElementById('brand').addEventListener('click', e => {
   clearSelection();
   if (isSheet()) setSheet('peek');
   showAll();
+  document.getElementById('schema').scrollTop = 0;
 });
 
 function renderLegend() {
   const item = (color, label, dashed) => `<span><i class="ln${dashed ? ' ln-dashed' : ''}" style="color:var(${color})"></i>${label}</span>`;
-  document.getElementById('legend').innerHTML = item('--c-highway', t('legend.highway')) + item('--c-main', t('legend.main'))
+  const html = item('--c-highway', t('legend.highway')) + item('--c-main', t('legend.main'))
     + (newestDate ? item('--c-new', `${t('legend.fresh')} (${fmtDate(newestDate)})`) : '')
     + (roads.some(r => r.pending) ? item('--c-pending', t('legend.pending'), true) : '');
+  document.getElementById('legend').innerHTML = document.getElementById('schema-legend').innerHTML = html;
 }
 
 document.addEventListener('themechange', () => {
@@ -613,7 +712,9 @@ document.addEventListener('themechange', () => {
 buildLayers();
 renderSummary(); renderChips(); renderList(); renderLegend(); updateLabels();
 setSheet('peek');
-requestAnimationFrame(() => { showAll(); loadBasemap(); });
+updateSchema();
+requestAnimationFrame(() => { showAll(); setView(savedView()); });
+new ResizeObserver(() => { if (isSchema()) schema.layout(); }).observe(document.getElementById('schema'));
 
 // Rotating the phone changes the layout, so frame the map again (but not when the browser bar hides)
 const modeKey = () => [isSide(), isSheet(), window.innerWidth].join();

@@ -42,6 +42,15 @@ window.AppLocales.en = {
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out'
     },
+    view: {
+        label: 'View',
+        map: 'Map',
+        schema: 'Diagram'
+    },
+    schema: {
+        label: 'Diagram of the sections by road',
+        note: 'Section lengths are to scale, except the shortest ones. The distances between sections are shortened and do not show official road kilometres.'
+    },
     panel: {
         label: 'List of sections',
         expand: 'Expand the panel',
