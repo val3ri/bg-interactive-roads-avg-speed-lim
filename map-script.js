@@ -1,113 +1,17 @@
-// map-script.js - Final version using cached coordinates (NO API CALLS)
-// WITH COLLAPSIBLE CONTROLS AND LEGEND - DEFAULT COLLAPSED
+// Interactive map of the average speed sections: Leaflet map, side panel / bottom sheet with list, search and details.
+// Uses only the cached coordinates in roads-data-cached.js. Texts come from locales/, colours from the CSS variables in site.css.
+(function () {
+const { t, currentLanguage } = window.AppI18n;
 
-// Bulgaria geographical bounds
-const BULGARIA_BOUNDS = [
-    [41.2, 22.3],  // Southwest corner
-    [44.2, 28.6]   // Northeast corner
-];
-
-// Detect if device is mobile
-const isMobile = window.innerWidth <= 768;
-
-// Set zoom level and center based on device type
-const initialZoom = 8;  // Same zoom for both mobile and desktop
-const minZoomLevel = 7;  // Same minimum zoom for both mobile and desktop
-const centerPoint = [42.7, 25.5];  // Central Bulgaria for both mobile and desktop
-
-// Initialize the map
-const map = L.map('map', {
-    center: centerPoint,
-    zoom: initialZoom,
-    minZoom: minZoomLevel,
-    maxZoom: 18,
-    maxBounds: BULGARIA_BOUNDS,
-    maxBoundsViscosity: 1.0
-}).setView(centerPoint, initialZoom);
-
-// Add this after map initialization
-map.on('popupopen', function(e) {
-    const popup = e.popup;
-    const popupElement = popup.getElement();
-    
-    // For mobile devices, ensure popup doesn't go off-screen
-    if (window.innerWidth <= 768) {
-        setTimeout(() => {
-            const rect = popupElement.getBoundingClientRect();
-            const mapRect = map.getContainer().getBoundingClientRect();
-            
-            // Check if popup goes beyond screen boundaries
-            if (rect.right > window.innerWidth - 20) {
-                popup.setLatLng([
-                    popup.getLatLng().lat,
-                    popup.getLatLng().lng - 0.01
-                ]);
-            }
-        }, 100);
-    }
-});
-
-// ===== BASEMAP CONFIGURATION =====
-// Change the 'current' property to switch basemaps easily
-const BASEMAP_CONFIG = {
-    current: 'openStreetMap', // Change this to switch basemaps
-
-    options: {
-        cartoLight: {
-            url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-            attribution: '© OpenStreetMap contributors, © CARTO',
-            maxZoom: 18,
-            subdomains: 'abcd'
-        },
-        cartoDark: {
-            url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-            attribution: '© OpenStreetMap contributors, © CARTO',
-            maxZoom: 18,
-            subdomains: 'abcd'
-        },
-        cartoPositron: {
-            url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-            attribution: '© OpenStreetMap contributors, © CARTO',
-            maxZoom: 18,
-            subdomains: 'abcd'
-        },
-        openStreetMap: {
-            url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 19,
-            subdomains: ['a', 'b', 'c']
-        },
-        esriSatellite: {
-            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-            attribution: '© Esri, Maxar, Earthstar Geographics',
-            maxZoom: 18
-        }
-    }
-};
-
-// Get current basemap configuration
-const currentBasemap = BASEMAP_CONFIG.options[BASEMAP_CONFIG.current];
-// ===== END BASEMAP CONFIGURATION =====
-
-const tileLayer = L.tileLayer(currentBasemap.url, {
-    attribution: currentBasemap.attribution,
-    maxZoom: currentBasemap.maxZoom,
-    subdomains: currentBasemap.subdomains || 'abcd'
-}).addTo(map);
-
-// Store layers and markers
-const roadLayers = new Map();
-const roadMarkers = new Map();
-const t = window.AppI18n ? window.AppI18n.t : (key) => key;
-const currentLanguage = window.AppI18n ? window.AppI18n.currentLanguage : 'bg';
-
-// Sections that are not enforced until they pass a metrological check
-const PENDING_COLOR = '#7f8c8d';
-
-function isPending(road) {
-    return road.status === 'pending';
+if (!window.RoadData) {
+  const message = document.createElement('p');
+  message.className = 'empty';
+  message.textContent = t('errors.missingRoadData');
+  document.getElementById('rows').append(message);
+  return;
 }
 
+// ===== DISPLAY NAMES =====
 const CYRILLIC_TO_LATIN = {
     'А': 'A', 'а': 'a',
     'Б': 'B', 'б': 'b',
@@ -153,7 +57,9 @@ const DESCRIPTION_TRANSLATIONS = {
     'Камерите са на метална конструкция над пътя - на входа/изхода на Български извор. След бензиностанцията.': 'The cameras are mounted on a metal gantry at the entrance/exit of Balgarski Izvor, after the petrol station',
     'Камерите са на метална конструкция над пътя - на разклона за Славщица': 'The cameras are mounted on a metal gantry at the turn-off for Slavshtitsa',
     'Камерите са на метална конструкция над пътя преди/след бензиностанцията': 'The cameras are mounted on a metal gantry before/after the petrol station',
-    'Камерите са на метална конструкция над пътя близо до заведение на пътя': 'The cameras are mounted on a metal gantry near a roadside restaurant'
+    'Камерите са на метална конструкция над пътя близо до заведение на пътя': 'The cameras are mounted on a metal gantry near a roadside restaurant',
+    'Камерите са на метална конструкция над пътя до бензиностанции Лукоил': 'The cameras are mounted on a metal gantry near the Lukoil petrol stations',
+    'Камерите са на моста при бенз. Шел, Еко, р. Хепи и р. Макдоналдс': 'The cameras are mounted on the bridge near the Shell and Eko petrol stations and the Happy and McDonald\'s restaurants'
 };
 
 function shouldUseEnglishDisplayNames() {
@@ -191,513 +97,499 @@ function getRoadDisplayName(road) {
         .replace(/\btunel\b/g, 'tunnel');
 }
 
-function getLocalAssetPath(path) {
-    return window.location.pathname.startsWith('/en/') ? `../${path}` : path;
-}
-
-// Create collapsible road controls
-function createRoadControls(allRoads) {
-    const controlsContainer = document.getElementById('road-controls');
-    controlsContainer.innerHTML = '';
-
-    // Create the collapsible structure - starts collapsed
-    const controlsHTML = `
-        <div class="controls-header" onclick="toggleControls()">
-            <h3>${t('controls.title')} (${allRoads.length})</h3>
-            <button class="controls-toggle" id="controls-toggle">▲</button>
-        </div>
-        <div class="controls-content" id="controls-content">
-            ${allRoads.map(road => `
-                <div class="control-item">
-                    <input type="checkbox" id="road-${road.id}" checked>
-                    <label for="road-${road.id}">${getRoadDisplayName(road)} (${road.distance} ${t('controls.distanceUnit')})${isPending(road) ? ` - ${t('controls.pending')}` : ''}</label>
-                </div>
-            `).join('')}
-        </div>
-    `;
-
-    controlsContainer.innerHTML = controlsHTML;
-
-    // Add event listeners for each checkbox
-    allRoads.forEach((road) => {
-        const checkbox = document.getElementById(`road-${road.id}`);
-        checkbox.addEventListener('change', function () {
-            const roadLayer = roadLayers.get(road.id);
-            const roadMarkersList = roadMarkers.get(road.id);
-
-            if (this.checked) {
-                if (roadLayer) {
-                    map.addLayer(roadLayer);
-                }
-                if (roadMarkersList) {
-                    roadMarkersList.forEach(marker => {
-                        marker.addTo(map);
-                    });
-                }
-            } else {
-                if (roadLayer) {
-                    map.removeLayer(roadLayer);
-                }
-                if (roadMarkersList) {
-                    roadMarkersList.forEach(marker => {
-                        map.removeLayer(marker);
-                    });
-                }
-            }
-        });
-    });
-}
-
-// Create collapsible legend
-function createLegend() {
-    const legendContainer = document.querySelector('.legend');
-
-    // Create the collapsible structure - starts collapsed
-    const legendHTML = `
-        <div class="legend-header" onclick="toggleLegend()">
-            <h3>${t('legend.title')}</h3>
-            <button class="legend-toggle" id="legend-toggle">▲</button>
-        </div>
-        <div class="legend-content" id="legend-content">
-            <div class="legend-stats">
-                <div class="legend-stat">
-                    <span class="legend-stat-label">${t('legend.mainRoadsCount')}</span>
-                    <span class="legend-stat-value" id="main-roads-count">-</span>
-                </div>
-                <div class="legend-stat">
-                    <span class="legend-stat-label">${t('legend.mainRoadsDistance')}</span>
-                    <span class="legend-stat-value" id="main-roads-distance">-</span>
-                </div>
-                <div class="legend-stat">
-                    <span class="legend-stat-label">${t('legend.highwaysCount')}</span>
-                    <span class="legend-stat-value" id="highways-count">-</span>
-                </div>
-                <div class="legend-stat">
-                    <span class="legend-stat-label">${t('legend.highwaysDistance')}</span>
-                    <span class="legend-stat-value" id="highways-distance">-</span>
-                </div>
-                <div class="legend-stat">
-                    <span class="legend-stat-label">${t('legend.pendingCount')}</span>
-                    <span class="legend-stat-value" id="pending-count">-</span>
-                </div>
-            </div>
-            <hr style="margin: 0.8rem 0; border: none; border-top: 1px solid #e0e0e0;">
-            <div class="legend-colors">
-                <div class="legend-color-item">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <div style="width: 30px; height: 4px; background: #FF0000; border-radius: 2px;"></div>
-                        <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.newestRoads')}</span>
-                    </div>
-                </div>
-                <div class="legend-color-item">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <div style="width: 30px; height: 4px; background: #13d90cff; border-radius: 2px;"></div>
-                        <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.highways')}</span>
-                    </div>
-                </div>
-                <div class="legend-color-item">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <div style="width: 30px; height: 4px; background: #2980b9; border-radius: 2px;"></div>
-                        <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.roads')}</span>
-                    </div>
-                </div>
-                <div class="legend-color-item">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <div style="width: 30px; border-top: 4px dashed ${PENDING_COLOR};"></div>
-                        <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.pending')}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `;
-
-    legendContainer.innerHTML = legendHTML;
-}
-
-// Toggle controls visibility
-function toggleControls() {
-    const controlsElement = document.querySelector('.controls');
-    const toggleButton = document.getElementById('controls-toggle');
-
-    controlsElement.classList.toggle('expanded');
-
-    if (controlsElement.classList.contains('expanded')) {
-        // Expanded state: show ▼ and add expanded class to button
-        toggleButton.textContent = '▼';
-        toggleButton.classList.add('expanded');
-    } else {
-        // Collapsed state: show ▲ and remove expanded class from button
-        toggleButton.textContent = '▲';
-        toggleButton.classList.remove('expanded');
-    }
-}
-
-// Toggle legend visibility
-function toggleLegend() {
-    const legendElement = document.querySelector('.legend');
-    const toggleButton = document.getElementById('legend-toggle');
-
-    legendElement.classList.toggle('expanded');
-
-    if (legendElement.classList.contains('expanded')) {
-        // Expanded state: show ▼ and add expanded class to button
-        toggleButton.textContent = '▼';
-        toggleButton.classList.add('expanded');
-    } else {
-        // Collapsed state: show ▲ and remove expanded class from button
-        toggleButton.textContent = '▲';
-        toggleButton.classList.remove('expanded');
-    }
-}
-
-// Auto-collapse panels on mobile devices (they're already collapsed by default)
-function autoCollapseOnMobile() {
-    if (window.innerWidth <= 768) {
-        // Ensure panels stay collapsed on mobile
-        const controlsElement = document.querySelector('.controls');
-        const controlsToggleButton = document.getElementById('controls-toggle');
-
-        if (controlsElement && controlsElement.classList.contains('expanded')) {
-            controlsElement.classList.remove('expanded');
-            if (controlsToggleButton) {
-                controlsToggleButton.textContent = '▲';
-                controlsToggleButton.classList.remove('expanded');
-            }
-        }
-
-        // Ensure legend stays collapsed on mobile
-        const legendElement = document.querySelector('.legend');
-        const legendToggleButton = document.getElementById('legend-toggle');
-
-        if (legendElement && legendElement.classList.contains('expanded')) {
-            legendElement.classList.remove('expanded');
-            if (legendToggleButton) {
-                legendToggleButton.textContent = '▲';
-                legendToggleButton.classList.remove('expanded');
-            }
-        }
-    }
-}
-
-// Create individual road layer
-function createIndividualRoadLayer(road, color, isNewest = false) {
-    const roadLayer = L.layerGroup().addTo(map);
-
-    // Use the coordinates from cached data (already included in road object)
-    const coordinates = road.coordinates || [road.startPoint.coordinates, road.endPoint.coordinates];
-
-    const polyline = createRoadPolyline(road, color, roadLayer, coordinates);
-
-    const markerType = isPending(road) ? 'pending' : (isHighway(road) ? 'highway' : 'mainRoad');
-    const markers = [];
-    const startMarker = createPointMarker(road.startPoint, markerType, isNewest);
-    const endMarker = createPointMarker(road.endPoint, markerType, isNewest);
-
-    startMarker.addTo(map);
-    endMarker.addTo(map);
-
-    markers.push(startMarker, endMarker);
-
-    roadLayers.set(road.id, roadLayer);
-    roadMarkers.set(road.id, markers);
-
-    return roadLayer;
-}
-
-// Create point markers
-function createPointMarker(point, type, isNewest = false) {
-    const pointDisplayName = getPointDisplayName(point);
-    const pointDescription = getPointDisplayDescription(point);
-    let backgroundColor;
-
-    // Use red color for newest roads, otherwise use default colors
-    if (type === 'pending') {
-        backgroundColor = PENDING_COLOR;
-    } else if (isNewest) {
-        backgroundColor = '#FF0000'; // Red for newest roads
-    } else {
-        backgroundColor = type === 'highway' ? '#13d90cff' : '#2980b9';
-    }
-
-    const marker = L.marker(point.coordinates, {
-        icon: L.divIcon({
-            className: 'point-marker',
-            html: `<div style="background: ${backgroundColor}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; white-space: nowrap;">${pointDisplayName}</div>`,
-            iconSize: null,
-            iconAnchor: [0, 0]
-        })
-    });
-
-    // Newly added points may not have a camera photo or description yet
-    const imageHTML = point.image ? `
-                <div class="road-image">
-                    <img src="${getLocalAssetPath(`camera-images/${point.image}`)}" alt="${pointDisplayName}" />
-                </div>` : '';
-    const descriptionHTML = pointDescription ? `
-                <div class="coordinates">
-                    <strong>${pointDescription}</strong>
-                </div>` : '';
-
-    const popupContent = `
-        <div class="point-popup">
-            <div class="popup-header">
-                <h3>${pointDisplayName}</h3>
-            </div>
-            
-            <div class="popup-body">${descriptionHTML}
-                <div class="coordinates">
-                    <strong>${t('popup.coordinates')}</strong> ${point.coordinates[0].toFixed(4)}, ${point.coordinates[1].toFixed(4)}
-                </div>${imageHTML}
-            </div>
-        </div>
-    `;
-
-    marker.bindPopup(popupContent);
-
-    return marker;
-}
-
-// Updated createRoadPolyline function with consistent popup styling
-function createRoadPolyline(road, color, layer, coordinates) {
-    const polyline = L.polyline(coordinates, {
-        color: color,
-        weight: 5,
-        opacity: 0.9,
-        dashArray: isPending(road) ? '10 8' : null
-    }).addTo(layer);
-
-    const coordinateInfo = coordinates.length > 2 ? t('popup.exactGeometry') : t('popup.approximateGeometry');
-    const roadDisplayName = getRoadDisplayName(road);
-    const startPointName = getPointDisplayName(road.startPoint);
-    const endPointName = getPointDisplayName(road.endPoint);
-
-    let statusText = '';
-    if (isPending(road)) {
-        statusText = t('popup.pending') + (road.statusReason ? ` (${t(`popup.statusReasons.${road.statusReason}`)})` : '');
-    } else if (road.pendingDirection) {
-        const from = getPointDisplayName({ name: road.pendingDirection.from });
-        const to = getPointDisplayName({ name: road.pendingDirection.to });
-        statusText = `${t('popup.pendingDirection')} ${from} → ${to}`;
-    }
-
-    // Create popup content with consistent styling to match point popups
-    const popupContent = `
-        <div class="point-popup">
-            <div class="popup-header">
-                <h3>${roadDisplayName}</h3>
-            </div>
-            
-            <div class="popup-body">
-                <div class="road-info-section">
-                    ${statusText ? `<p><strong>${t('popup.status')}</strong> ${statusText}</p>` : ''}
-                    <p><strong>${t('popup.route')}</strong> ${startPointName} → ${endPointName}</p>
-                    <p><strong>${t('popup.speedLimit')}</strong> <span class="speed-limit">${road.speedLimit} ${t('popup.speedUnit')}</span></p>
-                    <p><strong>${t('popup.roadType')}</strong> ${getRoadType(road)}</p>
-                    ${road.segment ? `<p><strong>${t('popup.segment')}</strong> ${road.segment}/2</p>` : ''}
-                    <p><strong>${t('popup.distance')}</strong> ${road.distance} ${t('popup.distanceUnit')}</p>
-                </div>
-                
-                <div class="coordinates">
-                    <strong>${t('popup.geometry')}</strong> ${coordinateInfo} (${coordinates.length} ${t('popup.points')})
-                </div>
-            </div>
-        </div>
-    `;
-
-    polyline.bindPopup(popupContent);
-
-    return polyline;
-}
-
-function isHighway(road) {
-    return window.RoadData.ROAD_TRACKS.highways.includes(road);
-}
-
-// Get road type based on the category the road is listed in
-function getRoadType(road) {
-    if (isHighway(road)) return t('popup.roadTypes.highway');
-    if (window.RoadData.ROAD_TRACKS.mainRoads.includes(road)) return t('popup.roadTypes.mainRoad');
-    return t('popup.roadTypes.secondaryRoad');
-}
-
-// Show/hide loading message
-function showLoading(show) {
-    const loadingElement = document.getElementById('loading');
-    if (loadingElement) {
-        loadingElement.style.display = show ? 'block' : 'none';
-    }
-}
-
-// Date used to decide which sections are new: when they were added to the map,
-// or when they became active if that is not recorded
-function getNewnessDate(road) {
-    return road.added_on || road.active_since;
-}
-
-// Find the most recent newness date across all roads
-function findNewestDate(roads) {
-    return roads.map(getNewnessDate).filter(Boolean).reduce(
-        (newest, date) => (!newest || new Date(date) > new Date(newest) ? date : newest),
-        null
-    );
-}
-
-// Main initialization function (NO API CALLS - uses cached data only)
-async function initializeBulgariaMap() {
-    // Check if cached data is loaded
-    if (typeof window.RoadData === 'undefined') {
-        console.error('❌ roads-data-cached.js file not loaded!');
-        alert(t('errors.missingRoadData'));
-        return;
-    }
-
-    const { ROAD_TRACKS, RoadDataUtils } = window.RoadData;
-
-    // Show loading for UX (brief)
-    showLoading(true);
-
-    // Brief delay for smooth UX
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    // Create the collapsible legend first
-    createLegend();
-
-    updateLegendStats();
-
-    // Get road data (coordinates already included from cache)
-    const highways = ROAD_TRACKS.highways || [];
-    const mainRoads = ROAD_TRACKS.mainRoads || [];
-    const secondaryRoads = ROAD_TRACKS.secondaryRoads || [];
-
-    showLoading(false);
-
-    // Combine all roads
-    const allRoads = [...highways, ...mainRoads, ...secondaryRoads];
-
-    // Find the date of the latest update
-    const newestDate = findNewestDate(allRoads.filter(road => !isPending(road)));
-    console.log(t('console.newestActiveDate'), newestDate);
-
-    // Create controls
-    createRoadControls(allRoads);
-
-    // Auto-collapse both panels on mobile after a brief delay
-    setTimeout(autoCollapseOnMobile, 1000);
-
-    // Create layers for each road
-    allRoads.forEach((road) => {
-        let color;
-        let isNewest = false;
-
-        // Check if this road is part of the latest update
-        if (isPending(road)) {
-            color = PENDING_COLOR;
-        } else if (newestDate && getNewnessDate(road) === newestDate) {
-            color = '#FF0000'; // Red color for newest roads
-            isNewest = true;
-        } else {
-            // Use default color logic
-            if (highways.includes(road)) {
-                const highwayIndex = highways.indexOf(road);
-                color = RoadDataUtils.getRoadColor('highways', highwayIndex);
-            } else if (mainRoads.includes(road)) {
-                const mainRoadIndex = mainRoads.indexOf(road);
-                color = RoadDataUtils.getRoadColor('mainRoads', mainRoadIndex);
-            } else {
-                const secondaryRoadIndex = secondaryRoads.indexOf(road);
-                color = RoadDataUtils.getRoadColor('secondaryRoads', secondaryRoadIndex);
-            }
-        }
-
-        createIndividualRoadLayer(road, color, isNewest);
-    });
-
-    // Fit map to show all roads
-    const allPoints = [];
-    allRoads.forEach(road => {
-        if (road.coordinates && road.coordinates.length > 0) {
-            allPoints.push(...road.coordinates);
-        } else {
-            allPoints.push(road.startPoint.coordinates, road.endPoint.coordinates);
-        }
-    });
-
-    // Only fit bounds on desktop, keep mobile zoomed in
-    if (allPoints.length > 0 && !isMobile) {
-        const bounds = L.latLngBounds(allPoints);
-        map.fitBounds(bounds, { padding: [50, 50] });
-    }
-
-    // Count roads with exact vs approximate geometry
-    const exactGeometry = allRoads.filter(road => road.coordinates && road.coordinates.length > 2).length;
-    const approximateGeometry = allRoads.length - exactGeometry;
-}
-
-// Function to update legend statistics
-function updateLegendStats() {
-    const { ROAD_TRACKS } = window.RoadData;
-    const highways = ROAD_TRACKS.highways.filter(road => !isPending(road));
-    const mainRoads = ROAD_TRACKS.mainRoads.filter(road => !isPending(road));
-
-    // Calculate highway statistics
-    const highwaysCount = highways.length;
-    const highwaysDistance = highways.reduce((sum, road) => sum + road.distance, 0);
-
-    // Calculate main roads statistics  
-    const mainRoadsCount = mainRoads.length;
-    const mainRoadsDistance = mainRoads.reduce((sum, road) => sum + road.distance, 0);
-
-    // Update DOM elements
-    document.getElementById('highways-count').textContent = highwaysCount;
-    document.getElementById('highways-distance').textContent = highwaysDistance.toFixed(2) + ' ' + t('controls.distanceUnit');
-    document.getElementById('pending-count').textContent = Object.values(ROAD_TRACKS).flat().filter(isPending).length;
-    document.getElementById('main-roads-count').textContent = mainRoadsCount;
-    document.getElementById('main-roads-distance').textContent = mainRoadsDistance.toFixed(2) + ' ' + t('controls.distanceUnit');
-}
-
-
-// Handle window resize to auto-collapse/expand controls
-function handleResize() {
-    autoCollapseOnMobile();
-}
-
-// Close panels when clicking outside
-function handleClickOutside(event) {
-    const controlsElement = document.querySelector('.controls');
-    const legendElement = document.querySelector('.legend');
-    const controlsToggleButton = document.getElementById('controls-toggle');
-    const legendToggleButton = document.getElementById('legend-toggle');
-
-    // Check if click is outside controls panel
-    if (controlsElement && !controlsElement.contains(event.target)) {
-        if (controlsElement.classList.contains('expanded')) {
-            controlsElement.classList.remove('expanded');
-            if (controlsToggleButton) {
-                controlsToggleButton.textContent = '▲';
-                controlsToggleButton.classList.remove('expanded');
-            }
-        }
-    }
-
-    // Check if click is outside legend panel
-    if (legendElement && !legendElement.contains(event.target)) {
-        if (legendElement.classList.contains('expanded')) {
-            legendElement.classList.remove('expanded');
-            if (legendToggleButton) {
-                legendToggleButton.textContent = '▲';
-                legendToggleButton.classList.remove('expanded');
-            }
-        }
-    }
-}
-
-// Auto-start when page loads
-document.addEventListener('DOMContentLoaded', function () {
-    initializeBulgariaMap();
-
-    // Add resize listener for responsive behavior
-    window.addEventListener('resize', handleResize);
-
-    // Add click listener to close panels when clicking outside
-    document.addEventListener('click', handleClickOutside);
+const ASSET_BASE = window.location.pathname.startsWith('/en/') ? '../' : '';
+
+// ===== DATA =====
+const { ROAD_TRACKS } = window.RoadData;
+// The object keys double as translation keys (detail.roadTypes.*, panel.*Group)
+const roads = [
+  ...(ROAD_TRACKS.highways || []).map(r => ({ ...r, kind: 'highway' })),
+  ...(ROAD_TRACKS.mainRoads || []).map(r => ({ ...r, kind: 'main' })),
+  ...(ROAD_TRACKS.secondaryRoads || []).map(r => ({ ...r, kind: 'secondary' })),
+];
+const roadById = new Map(roads.map(r => [r.id, r]));
+
+// "New" is the latest batch: by the date a section was added to the map, or became active if that is not recorded
+const newnessDate = r => r.added_on || r.active_since;
+const time = date => { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+// Pending sections are not enforced until they pass a metrological check, so they are left out of the totals
+const activeRoads = roads.filter(r => r.status !== 'pending');
+const newestDate = activeRoads.map(newnessDate).filter(Boolean).reduce((a, b) => (a && time(a) >= time(b) ? a : b), null);
+
+roads.forEach(r => {
+  r.pending = r.status === 'pending';
+  r.isNew = !r.pending && Boolean(newestDate) && newnessDate(r) === newestDate;
+  r.color = r.pending ? '--c-pending' : r.isNew ? '--c-new' : r.kind === 'highway' ? '--c-highway' : '--c-main';
+  // "АМ Тракия (Вакарел - Ихтиман)" or "I-5 Шипка - Крън" -> road and span
+  const name = getRoadDisplayName(r);
+  const m = name.match(/^(.*?)\s*\((.*)\)\s*$/) || name.match(/^(I{1,3}-\d+)\s+(.*)$/);
+  r.road = m ? m[1] : name;
+  r.span = m ? m[2].replace(/\s+-\s+/, ' → ') : '';
+  r.search = [r.name, name, r.startPoint.name, r.endPoint.name].join(' ').toLowerCase();
+  r.coords = r.coordinates && r.coordinates.length ? r.coordinates : [r.startPoint.coordinates, r.endPoint.coordinates];
 });
+
+const fmtKm = n => n.toLocaleString(currentLanguage === 'en' ? 'en-GB' : 'bg-BG', { maximumFractionDigits: 1 });
+function minTime(road) {
+  const secs = Math.round(road.distance / road.speedLimit * 3600);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+function fmtDate(date) {
+  const [y, m, d] = date.split('-');
+  return `${d.padStart(2, '0')}.${m.padStart(2, '0')}.${y}`;
+}
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const badge = r => (r.pending ? `<span class="badge badge-pending">${t('panel.pendingBadge')}</span>` : r.isNew ? `<span class="badge">${t('panel.newBadge')}</span>` : '');
+
+// ===== LAYOUT MODES (same breakpoints as site.css and map.css) =====
+const mqSide = matchMedia('(max-height: 500px) and (orientation: landscape) and (max-width: 1000px)');
+const mqNarrow = matchMedia('(max-width: 760px)');
+const canHover = matchMedia('(hover: hover)').matches;
+const isSide = () => mqSide.matches;
+const isSheet = () => mqNarrow.matches && !mqSide.matches;
+const isMobile = () => isSide() || isSheet();
+
+// ===== MAP =====
+const BOUNDS = L.latLngBounds([41.0, 22.0], [44.4, 28.9]);
+const map = L.map('map', {
+  zoomControl: false, minZoom: isMobile() ? 5.75 : 6.5, maxZoom: 18, zoomSnap: 0.25,
+  maxBounds: BOUNDS.pad(isMobile() ? 2 : 0.7), maxBoundsViscosity: 1, // wide enough to move Bulgaria clear of the panel
+}).setView([42.7, 25.4], 7);
+L.control.zoom({ position: 'topright', zoomInTitle: t('map.zoomIn'), zoomOutTitle: t('map.zoomOut') }).addTo(map);
+if (isMobile()) map.attributionControl.setPrefix(false); // only the required credits, so they fit on one line
+
+// Vector basemap without an API key: OpenFreeMap styles drawn by MapLibre inside Leaflet.
+// MapLibre is about 800 KB, so it loads after the panel and the sections are already usable.
+const STYLES = {
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+};
+const MAPLIBRE = [
+  ['link', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css', 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'],
+  ['script', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js', 'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj'],
+  ['script', 'https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.2/leaflet-maplibre-gl.js', 'sha384-ZKxYl00xGmiHEkJHDvj3R0VrT/0hEGlK7NgYMhDPLUuVREQxpqWuKMCysEH1vgNM'],
+];
+const loadAsset = ([tag, url, integrity]) => new Promise((resolve, reject) => {
+  const element = document.createElement(tag);
+  if (tag === 'link') { element.rel = 'stylesheet'; element.href = url; } else element.src = url;
+  element.integrity = integrity; element.crossOrigin = 'anonymous';
+  element.onload = resolve; element.onerror = reject;
+  document.head.append(element);
+});
+const currentTheme = () => document.documentElement.dataset.theme;
+let basemap = null;
+
+function useRasterBasemap() {
+  if (basemap) { try { map.removeLayer(basemap); } catch (error) { /* it failed while being added */ } }
+  basemap = null;
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    className: 'raster-tiles', maxZoom: 18, zIndex: 0,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(map);
+}
+function hasWebGL() {
+  const canvas = document.createElement('canvas');
+  return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+}
+async function loadBasemap() {
+  if (!hasWebGL()) { useRasterBasemap(); return; }
+  try {
+    for (const asset of MAPLIBRE) await loadAsset(asset);
+    basemap = L.maplibreGL({
+      style: STYLES[currentTheme()],
+      attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    });
+    basemap.addTo(map);
+    const gl = basemap.getMaplibreMap();
+    let styleLoaded = false;
+    gl.once('style.load', () => { styleLoaded = true; });
+    gl.on('error', () => { if (!styleLoaded && basemap) useRasterBasemap(); });
+  } catch (error) { // the CDN is unreachable
+    useRasterBasemap();
+  }
+}
+
+// ===== SECTIONS ON THE MAP =====
+const layers = new Map(); // id -> { casing, line, pulse, hit, nodes }
+const nodeIndex = new Map(); // endpoints shared by neighbouring sections are drawn once
+const nodeKey = p => p.coordinates.map(n => n.toFixed(3)).join(',');
+let selectedId = null;
+// Leaflet's tooltips make every line a Tab stop; keyboard users have the list instead
+const skipTab = layer => layer.on('add', () => layer.getElement().setAttribute('tabindex', '-1'));
+
+function buildLayers() {
+  layers.forEach(l => [l.casing, l.line, l.pulse, l.hit, ...l.nodes].forEach(x => x && map.removeLayer(x)));
+  layers.clear(); nodeIndex.clear();
+
+  // all casings first, so that none covers a neighbouring line
+  roads.forEach(r => {
+    const casing = L.polyline(r.coords, { color: cssVar('--casing'), weight: 9, opacity: .95, className: 'road-path', interactive: false }).addTo(map);
+    layers.set(r.id, { casing, nodes: [] });
+  });
+  roads.forEach(r => {
+    const l = layers.get(r.id), color = cssVar(r.color);
+    if (r.isNew) l.pulse = L.polyline(r.coords, { color, weight: 6, className: 'road-pulse', interactive: false }).addTo(map);
+    l.line = L.polyline(r.coords, {
+      color, weight: 4.5, opacity: 1, className: 'road-path',
+      lineCap: r.pending ? 'butt' : 'round', dashArray: r.pending ? '10 7' : null,
+    }).addTo(map);
+    l.hit = skipTab(L.polyline(r.coords, { weight: 22, opacity: 0, color: '#000' })).addTo(map); // generous invisible hit area
+    if (canHover) {
+      l.hit.bindTooltip(`${r.road} <small>${r.span} · ${r.speedLimit} ${t('units.speed')} · ${fmtKm(r.distance)} ${t('units.km')}${r.pending ? ` · ${t('legend.pending')}` : ''}</small>`, { sticky: true, className: 'hover-tip', direction: 'top', offset: [0, -8] });
+      l.hit.on('mouseover', () => { if (!selectedId) l.line.setStyle({ weight: 7 }); highlightRow(r.id, true); });
+      l.hit.on('mouseout', () => { if (selectedId !== r.id) l.line.setStyle({ weight: 4.5 }); highlightRow(r.id, false); });
+    }
+    l.hit.on('click', () => { if (!isMobile()) selectRoad(r.id); }); // on phones pickRoad() chooses
+  });
+  roads.forEach(r => {
+    [r.startPoint, r.endPoint].forEach(p => {
+      const key = nodeKey(p);
+      if (!nodeIndex.has(key)) {
+        const node = skipTab(L.circleMarker(p.coordinates, {
+          radius: 4, weight: 2, color: cssVar(r.color), fillColor: cssVar('--node-fill'), fillOpacity: 1,
+        })).addTo(map);
+        node.bindTooltip(getPointDisplayName(p), { permanent: true, direction: 'top', offset: [0, -7], className: 'cam-label' });
+        node.on('click', () => { if (!isMobile()) selectRoad(r.id); });
+        nodeIndex.set(key, node);
+      }
+      layers.get(r.id).nodes.push(nodeIndex.get(key));
+    });
+  });
+  applySelectionStyles();
+}
+
+function applySelectionStyles() {
+  layers.forEach((l, id) => {
+    const on = !selectedId || id === selectedId;
+    l.line.setStyle({ opacity: on ? 1 : .25, weight: id === selectedId ? 7 : 4.5 });
+    l.casing.setStyle({ opacity: on ? .95 : .3 });
+    if (l.pulse) l.pulse.setStyle({ opacity: on ? 1 : 0 });
+    l.nodes.forEach(n => n.setStyle({ opacity: on ? 1 : .25, fillOpacity: on ? 1 : .25 }));
+  });
+  if (!selectedId) return;
+  const l = layers.get(selectedId);
+  [l.casing, l.line, l.hit].forEach(x => map.hasLayer(x) && x.bringToFront());
+  l.nodes.forEach(n => n.setStyle({ opacity: 1, fillOpacity: 1 })); // may be shared with a dimmed neighbour
+}
+
+const updateLabels = () => document.getElementById('map').classList.toggle('labels-on', map.getZoom() >= 10);
+map.on('zoomend', updateLabels);
+
+// ===== PANEL =====
+const panel = document.getElementById('panel');
+const rows = document.getElementById('rows');
+const detail = document.getElementById('detail');
+const q = document.getElementById('search');
+let filter = 'all', query = '';
+
+function renderSummary() {
+  const total = activeRoads.reduce((sum, r) => sum + r.distance, 0);
+  const locations = new Set(activeRoads.flatMap(r => [nodeKey(r.startPoint), nodeKey(r.endPoint)])).size;
+  document.getElementById('summary').innerHTML = `
+    <div><b>${activeRoads.length}</b><span>${t('panel.sections')}</span></div>
+    <div><b>${fmtKm(total)}</b><span>${t('panel.totalKm')}</span></div>
+    <div><b>${locations}</b><span>${t('panel.cameraLocations')}</span></div>`;
+}
+
+function renderChips() {
+  const chips = document.getElementById('chips');
+  chips.innerHTML = [['all'], ['highway', '--c-highway'], ['main', '--c-main'], ['fresh', '--c-new']].map(([key, dot]) =>
+    `<button type="button" class="chip" data-filter="${key}">${dot ? `<i class="dot" style="background:var(${dot})"></i>` : ''}${t(`panel.${key}`)}</button>`).join('');
+  const update = () => chips.querySelectorAll('.chip').forEach(b => {
+    b.classList.toggle('on', b.dataset.filter === filter);
+    b.setAttribute('aria-pressed', b.dataset.filter === filter);
+  });
+  chips.addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    filter = chip.dataset.filter; update(); renderList(); applyFilterToMap();
+  });
+  update();
+}
+
+const matches = r => (filter === 'all' || (filter === 'fresh' ? r.isNew : r.kind === filter)) && r.search.includes(query);
+
+function applyFilterToMap() {
+  const visibleNodes = new Set();
+  roads.forEach(r => {
+    const l = layers.get(r.id), show = matches(r);
+    [l.casing, l.pulse, l.line, l.hit].forEach(x => x && (show ? x.addTo(map) : map.removeLayer(x)));
+    if (show) l.nodes.forEach(n => visibleNodes.add(n));
+  });
+  nodeIndex.forEach(n => (visibleNodes.has(n) ? n.addTo(map).bringToFront() : map.removeLayer(n)));
+}
+
+function renderList() {
+  const shown = roads.filter(matches);
+  const groups = [
+    ...['highway', 'main', 'secondary'].map(kind => [t(`panel.${kind}Group`), shown.filter(r => r.kind === kind && !r.pending)]),
+    [t('panel.pendingGroup'), shown.filter(r => r.pending)],
+  ].filter(([, group]) => group.length);
+  document.getElementById('no-results').hidden = groups.length > 0;
+  rows.innerHTML = groups.map(([title, group]) => `
+    <h2 class="group-title"><span>${title}</span><span>${group.length} · ${fmtKm(group.reduce((sum, r) => sum + r.distance, 0))} ${t('units.km')}</span></h2>
+    ${group.map(r => `
+      <button type="button" class="row" data-id="${r.id}">
+        <i class="row-bar" style="background:var(${r.color})"></i>
+        <span><span class="row-title">${r.road}${badge(r)}</span><span class="row-sub">${r.span}</span></span>
+        <span class="row-meta"><b>${fmtKm(r.distance)} ${t('units.km')}</b>${r.speedLimit} ${t('units.speed')}</span>
+      </button>`).join('')}`).join('');
+}
+const rowFor = id => rows.querySelector(`.row[data-id="${CSS.escape(id)}"]`);
+function highlightRow(id, on) {
+  const row = rowFor(id);
+  if (row) row.classList.toggle('hl', on);
+}
+rows.addEventListener('click', e => {
+  const row = e.target.closest('.row');
+  if (row) selectRoad(row.dataset.id);
+});
+['mouseover', 'mouseout'].forEach(type => rows.addEventListener(type, e => {
+  const row = e.target.closest('.row');
+  if (row && !selectedId) layers.get(row.dataset.id).line.setStyle({ weight: type === 'mouseover' ? 7 : 4.5 });
+}));
+// Tabbing into the list while the sheet is almost closed opens it
+document.getElementById('list').addEventListener('focusin', e => {
+  if (isSheet() && document.body.dataset.sheet === 'peek' && e.target.matches(':focus-visible')) setSheet('half');
+});
+
+function hintFor(r) {
+  if (r.pending) {
+    return `<div class="hint hint-pending"><b>${t('detail.pending')}</b>${r.statusReason ? ` (${t(`detail.statusReasons.${r.statusReason}`)})` : ''}</div>`;
+  }
+  const direction = r.pendingDirection
+    ? `<div class="hint hint-pending">${t('detail.pendingDirection')} <b>${['from', 'to'].map(k => getPointDisplayName({ name: r.pendingDirection[k] })).join(' → ')}</b></div>` : '';
+  return `${direction}<div class="hint">${t('detail.fasterHint', { time: `<b>${minTime(r)}</b>`, limit: `<b>${r.speedLimit}</b>` })}</div>`;
+}
+
+function renderDetail(r) {
+  const camera = (p, letter) => {
+    const name = getPointDisplayName(p), description = getPointDisplayDescription(p);
+    const photo = p.image
+      ? `<img src="${ASSET_BASE}camera-images/${p.image}" alt="${t('detail.camerasAt')} ${name}" loading="lazy">`
+      : `<span class="no-photo">${t('detail.noPhoto')}</span>`;
+    return `
+    <button type="button" class="cam" data-point="${letter}" title="${name}: ${t('detail.showOnMap')}">
+      ${photo}
+      <span class="cam-text"><strong><i>${letter}</i>${name}</strong>${description ? `<span>${description}</span>` : ''}<span class="coords">${p.coordinates.map(n => n.toFixed(4)).join(', ')}</span></span>
+    </button>`;
+  };
+  // Sections with added_on carry the date BG Toll published them, not a confirmed start of enforcement
+  const dateLabel = t(r.added_on ? 'detail.published' : 'detail.activeSince');
+  detail.innerHTML = `
+    <div class="detail-head">
+      <div class="detail-top"><button type="button" class="back-btn" id="back" aria-label="${t('detail.back')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>${t('detail.back')}</button></div>
+      <div class="detail-hero">
+        <div class="sign" role="img" aria-label="${r.speedLimit} ${t('units.speed')}">${r.speedLimit}</div>
+        <div>
+          <div class="type-pill"><i class="dot" style="background:var(${r.kind === 'highway' ? '--c-highway' : '--c-main'})"></i>${t(`detail.roadTypes.${r.kind}`)}${badge(r)}</div>
+          <h2>${r.road}</h2>
+          <p>${r.span}</p>
+        </div>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>${fmtKm(r.distance)}</b><span>${t('units.km')}</span></div>
+      <div class="fact"><b>${minTime(r)}</b><span>${t('detail.minTime')}</span></div>
+      <div class="fact"><b>${r.active_since && !r.pending ? fmtDate(r.active_since) : '—'}</b><span>${dateLabel}</span></div>
+    </div>
+    ${hintFor(r)}
+    <h3 class="cams-title">${t('detail.cameras')}</h3>
+    <div class="cams">${camera(r.startPoint, 'A')}${camera(r.endPoint, 'B')}</div>`;
+  document.getElementById('back').addEventListener('click', clearSelection);
+  detail.querySelectorAll('.cam').forEach(c => c.addEventListener('click', () => showCamera((c.dataset.point === 'A' ? r.startPoint : r.endPoint).coordinates)));
+}
+
+// Final height of the bottom sheet for a state (it may still be animating)
+function sheetTarget(state = document.body.dataset.sheet) {
+  const css = getComputedStyle(document.documentElement);
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:var(--h)';
+  probe.style.setProperty('--h', css.getPropertyValue('--sab') || '0px');
+  document.body.append(probe); const sab = probe.offsetHeight; probe.remove();
+  const H = window.innerHeight, top = document.querySelector('.topbar').offsetHeight;
+  return state === 'peek' ? 128 + sab : state === 'full' ? H - top - 8 : Math.max(H * .46, 230);
+}
+// Insets of the part of the map the panel leaves visible: [left, top, right, bottom]
+function mapInsets() {
+  if (isSide()) return [panel.getBoundingClientRect().right, 0, 0, 0];
+  return [0, 0, 0, sheetTarget()];
+}
+function fitTo(latlngs, overview = false) {
+  const b = L.latLngBounds(latlngs);
+  if (!isMobile()) { map.fitBounds(b, { paddingTopLeft: [panel.offsetWidth + 60, 60], paddingBottomRight: [60, 60], maxZoom: 13 }); return; }
+  const [l, t, r, bt] = mapInsets();
+  // top: room for the camera label, bottom: room for the map credits
+  const side = overview ? 20 : 28, top = overview ? 16 : 38;
+  const fit = right => map.fitBounds(b, { paddingTopLeft: [l + side, t + top], paddingBottomRight: [r + right, bt + 26], maxZoom: 13, animate: false });
+  fit(side);
+  const z = document.querySelector('.leaflet-control-zoom').getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
+  const hidden = latlngs.some(c => { const p = map.latLngToContainerPoint(c); return p.x + m.left > z.left - 8 && p.y + m.top < z.bottom + 8; });
+  if (hidden) fit(72);
+}
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function showCamera(latlng) {
+  let center = latlng;
+  if (isMobile()) {
+    if (isSheet()) setSheet('half');
+    const [l, t, r, b] = mapInsets();
+    // centre of the visible part, not of the whole screen
+    center = map.unproject(map.project(latlng, 15).add([(r - l) / 2, (b - t) / 2]), 15);
+  }
+  if (reducedMotion.matches) map.setView(center, 15, { animate: false });
+  else map.flyTo(center, 15, { duration: .8 });
+}
+
+function selectRoad(id) {
+  selectedId = id;
+  renderDetail(roadById.get(id));
+  panel.classList.add('show-detail');
+  if (isMobile()) { q.blur(); setSheet('half'); }
+  detail.scrollTop = 0;
+  document.getElementById('back').focus({ preventScroll: true });
+  applySelectionStyles();
+  requestAnimationFrame(() => fitTo(roadById.get(id).coords));
+}
+function clearSelection() {
+  const row = selectedId && rowFor(selectedId);
+  selectedId = null;
+  panel.classList.remove('show-detail');
+  applySelectionStyles();
+  if (row) row.focus({ preventScroll: true });
+}
+function showAll() { fitTo(roads.flatMap(r => r.coords), true); }
+
+// Bottom sheet (phones in portrait): peek, half or full height
+const handle = document.getElementById('sheet-handle');
+function setSheet(state) {
+  document.body.style.removeProperty('--sheet-h');
+  document.body.dataset.sheet = state;
+  handle.setAttribute('aria-label', t(state === 'full' ? 'panel.collapse' : 'panel.expand'));
+  handle.setAttribute('aria-expanded', state !== 'peek');
+}
+let dragged = false;
+handle.onclick = () => {
+  const s = document.body.dataset.sheet;
+  setSheet(s === 'peek' ? 'half' : s === 'full' ? 'peek' : 'full');
+};
+// The sheet is dragged by its handle and header; the list below scrolls on its own
+let drag = null;
+panel.addEventListener('pointerdown', e => {
+  dragged = false;
+  if (!isSheet() || !e.isPrimary || !e.target.closest('.sheet-handle, .panel-head, .detail-head')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, h: panel.offsetHeight, on: false, lastY: e.clientY, lastT: e.timeStamp, v: 0 };
+});
+panel.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dy = e.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(e.clientX - drag.x)) return;
+    drag.on = dragged = true; panel.classList.add('dragging'); panel.setPointerCapture(e.pointerId);
+    q.blur();
+  }
+  const dt = e.timeStamp - drag.lastT;
+  if (dt > 0) drag.v = .6 * (e.clientY - drag.lastY) / dt + .4 * drag.v;
+  drag.lastY = e.clientY; drag.lastT = e.timeStamp;
+  const h = Math.min(sheetTarget('full'), Math.max(sheetTarget('peek'), drag.h - dy));
+  document.body.style.setProperty('--sheet-h', h + 'px');
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if (!d.on) return;
+  setTimeout(() => { dragged = false; }, 50); // only the click that ends the drag is ignored
+  panel.classList.remove('dragging');
+  const states = ['peek', 'half', 'full'], h = panel.offsetHeight;
+  const v = e.timeStamp - d.lastT > 80 ? 0 : d.v; // px/ms, positive = downwards
+  let next = states.reduce((a, s) => Math.abs(sheetTarget(s) - h) < Math.abs(sheetTarget(a) - h) ? s : a);
+  // a slow drag of more than 50px also changes the state instead of snapping back
+  const from = states.reduce((a, s) => Math.abs(sheetTarget(s) - d.h) < Math.abs(sheetTarget(a) - d.h) ? s : a);
+  const moved = d.h - h;
+  if (next === from && Math.abs(moved) > 50) next = states[Math.min(2, Math.max(0, states.indexOf(from) + (moved < 0 ? 1 : -1)))];
+  if (v < -.4) next = states.find(s => sheetTarget(s) > h) || 'full';
+  if (v > .4) next = [...states].reverse().find(s => sheetTarget(s) < h) || 'peek';
+  setSheet(next);
+}
+panel.addEventListener('pointerup', endDrag);
+panel.addEventListener('pointercancel', endDrag);
+panel.addEventListener('click', e => { if (dragged) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
+// Search: leave as much room as possible for the results above the keyboard
+let blurTimer;
+q.addEventListener('focus', () => {
+  if (!isMobile()) return;
+  clearTimeout(blurTimer); document.body.classList.add('searching'); setSheet('full');
+});
+// delayed so the list does not move under the finger while a result is being tapped
+q.addEventListener('blur', () => { blurTimer = setTimeout(() => document.body.classList.remove('searching'), 250); });
+q.addEventListener('keydown', e => { if (e.key === 'Enter') q.blur(); });
+if (window.visualViewport) {
+  const onVV = () => {
+    const kb = Math.max(0, window.innerHeight - visualViewport.height * visualViewport.scale);
+    document.documentElement.style.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px');
+  };
+  visualViewport.addEventListener('resize', onVV); onVV();
+}
+q.addEventListener('input', e => {
+  query = e.target.value.trim().toLowerCase(); renderList(); applyFilterToMap();
+});
+// Touch: the nearest visible section within 24px, not whichever hit area happens to be on top
+function pickRoad(pt) {
+  let best = null, bestD = 24;
+  roads.filter(matches).forEach(r => {
+    const ps = r.coords.map(c => map.latLngToContainerPoint(c));
+    for (let i = 1; i < ps.length; i++) {
+      const d = L.LineUtil.pointToSegmentDistance(pt, ps[i - 1], ps[i]);
+      if (d < bestD) { bestD = d; best = r.id; }
+    }
+  });
+  return best;
+}
+map.on('click', e => {
+  if (!isMobile()) return;
+  const id = pickRoad(e.containerPoint);
+  if (id) selectRoad(id); else if (isSheet()) setSheet('peek');
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && selectedId) clearSelection(); });
+
+// The logo resets the view instead of reloading the page
+document.getElementById('brand').addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  clearSelection();
+  if (isSheet()) setSheet('peek');
+  showAll();
+});
+
+function renderLegend() {
+  const item = (color, label, dashed) => `<span><i class="ln${dashed ? ' ln-dashed' : ''}" style="color:var(${color})"></i>${label}</span>`;
+  document.getElementById('legend').innerHTML = item('--c-highway', t('legend.highway')) + item('--c-main', t('legend.main'))
+    + (newestDate ? item('--c-new', `${t('legend.fresh')} (${fmtDate(newestDate)})`) : '')
+    + (roads.some(r => r.pending) ? item('--c-pending', t('legend.pending'), true) : '');
+}
+
+document.addEventListener('themechange', () => {
+  if (basemap) basemap.getMaplibreMap().setStyle(STYLES[currentTheme()]);
+  buildLayers(); applyFilterToMap();
+});
+
+// ===== START =====
+buildLayers();
+renderSummary(); renderChips(); renderList(); renderLegend(); updateLabels();
+setSheet('peek');
+requestAnimationFrame(() => { showAll(); loadBasemap(); });
+
+// Rotating the phone changes the layout, so frame the map again (but not when the browser bar hides)
+const modeKey = () => [isSide(), isSheet(), window.innerWidth].join();
+let lastMode = modeKey();
+window.addEventListener('resize', () => {
+  const previous = lastMode;
+  lastMode = modeKey();
+  if (previous === lastMode || (!isMobile() && previous.startsWith('false,false'))) return;
+  setTimeout(() => {
+    map.invalidateSize({ animate: false });
+    if (selectedId) fitTo(roadById.get(selectedId).coords); else showAll();
+  }, 60);
+});
+})();

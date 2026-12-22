@@ -3,9 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <link rel="icon" type="image/png" href="../speedometer.png">
+    <script>
+        // Before the first paint: the chosen theme, otherwise the system one (see site.js)
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('theme'); } catch (error) { /* storage is blocked */ }
+            document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        })();
+    </script>
 
     <!-- Primary Meta Tags -->
     <title>Average Speed Camera Sections in Bulgaria - Map</title>
@@ -35,8 +43,12 @@
     <link rel="alternate" hreflang="en" href="https://bg-speed-zones.com/en/">
     <link rel="alternate" hreflang="x-default" href="https://bg-speed-zones.com/">
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
-    <link rel="stylesheet" href="../styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+    <link rel="stylesheet" href="../site.css?v=20261222">
+    <link rel="stylesheet" href="../map.css?v=20261222">
 
     <!-- Structured Data -->
     <script type="application/ld+json">
@@ -57,7 +69,7 @@
         "@type": "Organization",
         "name": "Valeri Penchev"
       },
-      "dateModified": "2026-02-09",
+      "dateModified": "2026-12-22",
       "inLanguage": "en",
       "keywords": "average speed cameras Bulgaria, Bulgaria speed cameras map, average speed control Bulgaria roads, speed limit cameras Bulgaria, Bulgaria toll average speed sections",
       "about": {
@@ -69,57 +81,68 @@
     </script>
 </head>
 
-<body>
-    <div class="header">
-        <div class="header-content">
-            <div class="header-text">
-                <h1 data-i18n="header.title">Average Speed Camera Sections in Bulgaria (as of 22.12.2026)</h1>
+<body class="map-page">
+    <header class="topbar">
+        <a class="brand" href="/en/" id="brand">
+            <span class="brand-mark" aria-hidden="true">140</span>
+            <span class="brand-text"><strong><span data-i18n="brand.name">Average speed</span><em data-i18n="brand.country"> · Bulgaria</em></strong><small data-i18n="brand.updated">Data as of 22.12.2026</small></span>
+        </a>
+        <nav class="nav" aria-label="Main menu" data-i18n-attr="aria-label:nav.label">
+            <a href="/en/" aria-current="page" data-i18n="nav.map">Map</a>
+            <a href="/en/globi-sredna-skorost" data-i18n="nav.fines">Fines</a>
+            <a href="/en/statistika" data-i18n="nav.statistics">Statistics</a>
+            <a href="/en/za-kartata" data-i18n="nav.about">About the map</a>
+        </nav>
+        <div class="top-actions">
+            <span class="seg"><a href="/" hreflang="bg" lang="bg">BG</a><a href="/en/" hreflang="en" lang="en" aria-current="true">EN</a></span>
+            <button type="button" class="icon-btn" id="theme-button" title="Change theme" aria-label="Change theme" data-i18n-attr="title:nav.theme;aria-label:nav.theme"></button>
+            <button type="button" class="icon-btn menu-btn" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu" data-i18n-attr="aria-label:nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </div>
+    </header>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Menu" data-i18n-attr="aria-label:nav.menu">
+        <a href="/en/" aria-current="page" data-i18n="nav.map">Map</a>
+        <a href="/en/globi-sredna-skorost" data-i18n="nav.fines">Fines</a>
+        <a href="/en/statistika" data-i18n="nav.statistics">Statistics</a>
+        <a href="/en/za-kartata" data-i18n="nav.about">About the map</a>
+        <div class="menu-seg"><span data-i18n="languageSwitcher.label">Language</span> <span class="seg"><a href="/" hreflang="bg" lang="bg">BG</a><a href="/en/" hreflang="en" lang="en" aria-current="true">EN</a></span></div>
+    </nav>
+
+    <main>
+        <h1 class="sr-only" data-i18n="header.title">Average Speed Camera Sections in Bulgaria (as of 22.12.2026)</h1>
+        <div id="map" role="region" aria-label="Map of the sections" data-i18n-attr="aria-label:map.label"></div>
+
+        <aside class="panel" id="panel" aria-label="List of sections" data-i18n-attr="aria-label:panel.label">
+            <button type="button" class="sheet-handle" id="sheet-handle" aria-controls="panel"></button>
+            <div class="panel-head">
+                <div class="summary" id="summary"></div>
+                <label class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="search" type="search" placeholder="Search section, road or town…" aria-label="Search section, road or town…" data-i18n-attr="placeholder:panel.search;aria-label:panel.search" autocomplete="off" enterkeyhint="search">
+                </label>
+                <div class="chips" id="chips" role="group" aria-label="Filter by type" data-i18n-attr="aria-label:panel.filters"></div>
             </div>
-            <div class="header-buttons">
-                <a href="/en/globi-sredna-skorost" class="about-button" style="text-decoration: none;" data-i18n="header.fines">💰 Fines</a>
-                <a href="/en/statistika" class="about-button" style="text-decoration: none;" data-i18n="header.statistics">📊 Statistics</a>
-                <a href="/en/za-kartata" class="about-button" style="text-decoration: none;" data-i18n="header.about">ℹ️ About the map</a>
-                <div class="language-switcher" aria-label="Language selector">
-                    <span class="language-switcher-label" data-i18n="languageSwitcher.label">Language</span>
-                    <a href="/" class="language-option" data-lang-option="bg" data-i18n="languageSwitcher.bg">BG</a>
-                    <a href="/en/" class="language-option" data-lang-option="en" data-i18n="languageSwitcher.en">EN</a>
-                </div>
+            <div class="list" id="list">
+                <div id="rows"></div>
+                <p class="empty" id="no-results" role="status" data-i18n="panel.noResults" hidden>No sections match your search.</p>
+                <footer class="panel-foot">
+                    <p data-i18n="footer.description">Interactive map of all certified average speed control sections on motorways and main roads in Bulgaria. Average speed cameras on Trakia, Hemus, Struma motorways and first-class roads.</p>
+                    <p><a href="/en/globi-sredna-skorost" data-i18n="footer.finesLink">Average speed fines</a> - <span data-i18n="footer.finesDescription">complete table of fines and sanctions for speeding based on average speed in Bulgaria.</span></p>
+                    <p><span data-i18n="footer.copyright">© 2026 bg-speed-zones.com | Data from</span> <a href="https://www.bgtoll.bg/vaprosi-i-otgovori/sredna-skorost/wim">BG Toll</a></p>
+                </footer>
             </div>
-        </div>
+            <div class="detail" id="detail"></div>
+        </aside>
 
-    </div>
+        <div class="legend-pill" id="legend"></div>
+    </main>
 
-    <div class="map-container">
-        <div id="map"></div>
-        <div id="loading" class="loading-message" style="display: none;">
-            <span data-i18n="loading.roads">🛣️ Loading road sections...</span>
-        </div>
-
-        <div class="legend"></div>
-
-        <div class="controls">
-            <div id="road-controls">
-                <!-- Road toggles will be dynamically generated here -->
-            </div>
-        </div>
-    </div>
-
-    <!-- SEO Footer -->
-    <footer style="background: #2c3e50; color: rgba(255,255,255,0.8); padding: 1.5rem 2rem; font-size: 0.85rem; line-height: 1.6;">
-        <div style="max-width: 900px; margin: 0 auto;">
-            <p data-i18n="footer.description">Interactive map of all certified average speed control sections on motorways and main roads in Bulgaria. Average speed cameras on Trakia, Hemus, Struma motorways and first-class roads.</p>
-            <p style="margin-top: 0.8rem;"><a href="/en/globi-sredna-skorost" style="color: #5dade2; text-decoration: none;" data-i18n="footer.finesLink">💰 Average speed fines</a> - <span data-i18n="footer.finesDescription">complete table of fines and sanctions for speeding based on average speed in Bulgaria.</span></p>
-            <p style="margin-top: 0.8rem; font-size: 0.8rem; opacity: 0.7;"><span data-i18n="footer.copyright">© 2026 bg-speed-zones.com | Data from</span> <a href="https://www.bgtoll.bg/vaprosi-i-otgovori/sredna-skorost/wim" style="color: #5dade2; text-decoration: none;">BG Toll</a></p>
-        </div>
-    </footer>
-
-    <!-- External JavaScript files -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-    <script src="../locales/bg.js"></script>
-    <script src="../locales/en.js"></script>
-    <script src="../i18n.js"></script>
-    <script src="../roads-data-cached.js"></script>
-    <script src="../map-script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="../locales/bg.js?v=20261222"></script>
+    <script src="../locales/en.js?v=20261222"></script>
+    <script src="../i18n.js?v=20261222"></script>
+    <script src="../site.js?v=20261222"></script>
+    <script src="../roads-data-cached.js?v=20261222"></script>
+    <script src="../map-script.js?v=20261222"></script>
 </body>
 
 </html>

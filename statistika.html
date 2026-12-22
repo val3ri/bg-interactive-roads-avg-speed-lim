@@ -3,9 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <link rel="icon" type="image/png" href="speedometer.png">
+    <script>
+        // Before the first paint: the chosen theme, otherwise the system one (see site.js)
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('theme'); } catch (error) { /* storage is blocked */ }
+            document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        })();
+    </script>
 
     <!-- Primary Meta Tags -->
     <title>Статистика отсечки средна скорост България 2026</title>
@@ -35,6 +43,11 @@
     <link rel="alternate" hreflang="en" href="https://bg-speed-zones.com/en/statistika">
     <link rel="alternate" hreflang="x-default" href="https://bg-speed-zones.com/statistika">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="site.css?v=20261222">
+
     <!-- Structured Data -->
     <script type="application/ld+json">
     {
@@ -44,7 +57,7 @@
       "description": "Статистика за растежа на мрежата от отсечки за средна скорост в България. Колко отсечки и километри се наблюдават.",
       "url": "https://bg-speed-zones.com/statistika",
       "datePublished": "2026-02-09",
-      "dateModified": "2026-02-09",
+      "dateModified": "2026-12-22",
       "author": {
         "@type": "Person",
         "name": "Валери Пенчев"
@@ -52,224 +65,83 @@
       "inLanguage": "bg-BG"
     }
     </script>
-
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
-        .header { background: linear-gradient(135deg, #2c3e50, #34495e); color: white; padding: 1rem 2rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .header-content { max-width: 1300px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
-        .header h1 { font-size: 1.6rem; font-weight: 600; }
-        nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        nav a { color: white; text-decoration: none; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.9rem; transition: all 0.3s ease; white-space: nowrap; }
-        nav a:hover { background: rgba(255,255,255,0.3); }
-        .language-switcher { display: inline-flex; gap: 0.25rem; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); border-radius: 6px; padding: 0.25rem; }
-        .language-switcher a { border: 0; border-radius: 4px; background: transparent; color: white; cursor: pointer; font-size: 0.8rem; font-weight: 700; padding: 0.35rem 0.5rem; }
-        .language-switcher a:hover, .language-switcher a.active { background: white; color: #2c3e50; }
-        .content { max-width: 1300px; margin: 2rem auto; padding: 0 1.5rem; }
-        .main-card { background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); padding: 2rem; margin-bottom: 2rem; }
-        h1.page-title { color: #2c3e50; font-size: 1.8rem; margin-bottom: 1rem; }
-        h2 { color: #2c3e50; font-size: 1.4rem; margin: 2rem 0 1rem 0; }
-        p { margin-bottom: 1rem; }
-        .breadcrumb { font-size: 0.9rem; color: #666; margin-bottom: 1.5rem; }
-        .breadcrumb a { color: #3498db; text-decoration: none; }
-        .breadcrumb a:hover { text-decoration: underline; }
-        .chart-container { position: relative; margin: 1.5rem 0; padding: 1rem; background: #f8f9fa; border-radius: 8px; min-height: 400px; }
-        .statistics-table-container { margin-top: 1.5rem; overflow-x: auto; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .statistics-table { width: 100%; border-collapse: collapse; background: white; font-size: 0.9rem; }
-        .statistics-table thead { background: linear-gradient(135deg, #2c3e50, #34495e); color: white; }
-        .statistics-table th { padding: 0.8rem; text-align: left; font-weight: 600; }
-        .statistics-table td { padding: 0.7rem 0.8rem; border-bottom: 1px solid #e0e0e0; }
-        .statistics-table tbody tr:hover { background-color: #f8f9fa; }
-        .statistics-table tbody tr:last-child { background-color: rgba(255,0,0,0.05); font-weight: 600; }
-        .statistics-table tbody tr:last-child td { border-bottom: none; }
-        footer { text-align: center; padding: 2rem; color: #666; font-size: 0.85rem; }
-        footer a { color: #3498db; text-decoration: none; }
-        @media (max-width: 768px) {
-            .header { padding: 1rem; }
-            .header-content { flex-direction: column; gap: 1rem; text-align: center; }
-            .header h1 { font-size: 1.3rem; }
-            nav { justify-content: center; }
-            nav a { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
-            .content { padding: 0 1rem; margin: 1rem auto; }
-            .main-card { padding: 1.5rem; }
-            h1.page-title { font-size: 1.4rem; }
-            .chart-container { min-height: 350px; padding: 0.8rem; }
-            .statistics-table { font-size: 0.75rem; }
-            .statistics-table th, .statistics-table td { padding: 0.5rem 0.4rem; }
-        }
-    </style>
 </head>
 
 <body data-page="statistics">
-    <div class="header">
-        <div class="header-content">
-            <h1 data-i18n="pages.statistics.headerTitle">📊 Статистика</h1>
-            <nav>
-                <a href="/" data-i18n="nav.map">🗺️ Карта</a>
-                <a href="/globi-sredna-skorost" data-i18n="nav.fines">💰 Глоби</a>
-                <a href="/za-kartata" data-i18n="nav.about">ℹ️ За картата</a>
-                <span class="language-switcher">
-                    <a href="/statistika" data-lang-option="bg">BG</a>
-                    <a href="/en/statistika" data-lang-option="en">EN</a>
-                </span>
-            </nav>
+    <header class="topbar">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">140</span>
+            <span class="brand-text"><strong><span data-i18n="brand.name">Средна скорост</span><em data-i18n="brand.country"> · България</em></strong><small data-i18n="brand.updated">Данни към 22.12.2026</small></span>
+        </a>
+        <nav class="nav" aria-label="Основно меню" data-i18n-attr="aria-label:nav.label">
+            <a href="/" data-i18n="nav.map">Карта</a>
+            <a href="/globi-sredna-skorost" data-i18n="nav.fines">Глоби</a>
+            <a href="/statistika" aria-current="page" data-i18n="nav.statistics">Статистика</a>
+            <a href="/za-kartata" data-i18n="nav.about">За картата</a>
+        </nav>
+        <div class="top-actions">
+            <span class="seg"><a href="/statistika" hreflang="bg" lang="bg" aria-current="true">BG</a><a href="/en/statistika" hreflang="en" lang="en">EN</a></span>
+            <button type="button" class="icon-btn" id="theme-button" title="Смени темата" aria-label="Смени темата" data-i18n-attr="title:nav.theme;aria-label:nav.theme"></button>
+            <button type="button" class="icon-btn menu-btn" id="menu-button" aria-label="Меню" aria-expanded="false" aria-controls="mobile-menu" data-i18n-attr="aria-label:nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </div>
-    </div>
+    </header>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Меню" data-i18n-attr="aria-label:nav.menu">
+        <a href="/" data-i18n="nav.map">Карта</a>
+        <a href="/globi-sredna-skorost" data-i18n="nav.fines">Глоби</a>
+        <a href="/statistika" aria-current="page" data-i18n="nav.statistics">Статистика</a>
+        <a href="/za-kartata" data-i18n="nav.about">За картата</a>
+        <div class="menu-seg"><span data-i18n="languageSwitcher.label">Език</span> <span class="seg"><a href="/statistika" hreflang="bg" lang="bg" aria-current="true">BG</a><a href="/en/statistika" hreflang="en" lang="en">EN</a></span></div>
+    </nav>
 
-    <div class="content">
+    <main class="page">
         <div class="breadcrumb">
             <a href="/" data-i18n="pages.statistics.breadcrumbHome">Начало - Карта</a> &raquo; <span data-i18n="pages.statistics.breadcrumbCurrent">Статистика</span>
         </div>
 
-        <div class="main-card">
-            <h1 class="page-title" data-i18n="pages.statistics.pageTitle">Статистика за растежа на мрежата</h1>
+        <article class="card">
+            <h1 data-i18n="pages.statistics.pageTitle">Статистика за растежа на мрежата</h1>
             <p data-i18n="pages.statistics.intro">Тази страница показва как нараства броят на отсечките за средна скорост в България и общото покритие в километри.</p>
 
-            <h2 data-i18n="pages.statistics.chartTitle">📈 Кумулативен растеж на отсечките</h2>
+            <h2 data-i18n="pages.statistics.chartTitle">Кумулативен растеж на отсечките</h2>
             <p data-i18n="pages.statistics.chartText">Графиката показва нарастването на общото покритие на отсечки за средна скорост във времето.</p>
 
-            <div class="chart-container">
-                <canvas id="growth-chart"></canvas>
-            </div>
+            <figure class="charts">
+                <figcaption data-i18n="pages.statistics.chartNetworkTitle">Растеж на мрежата за средна скорост във времето</figcaption>
+                <div class="chart-name" data-i18n="pages.statistics.cumulativeKm">Кумулативни километри</div>
+                <div class="chart" id="chart-km"></div>
+                <div class="chart-name" data-i18n="pages.statistics.cumulativeSections">Кумулативни отсечки</div>
+                <div class="chart" id="chart-n"></div>
+            </figure>
 
-            <h2 data-i18n="pages.statistics.tableTitle">📅 Подробна таблица по дати</h2>
-            <div class="statistics-table-container">
-                <table id="statistics-table" class="statistics-table">
+            <h2 data-i18n="pages.statistics.tableTitle">Подробна таблица по дати</h2>
+            <div class="table-wrap">
+                <table id="statistics-table" class="stats">
                     <thead>
                         <tr>
-                            <th data-i18n="pages.statistics.date">Дата</th>
-                            <th data-i18n="pages.statistics.newSections">Нови отсечки</th>
-                            <th data-i18n="pages.statistics.addedKm">Добавени км</th>
-                            <th data-i18n="pages.statistics.totalSections">Общо отсечки</th>
-                            <th data-i18n="pages.statistics.totalKm">Общо км</th>
+                            <th scope="col" data-i18n="pages.statistics.date">Дата</th>
+                            <th scope="col" data-i18n="pages.statistics.newSections">Нови отсечки</th>
+                            <th scope="col" data-i18n="pages.statistics.addedKm">Добавени км</th>
+                            <th scope="col" data-i18n="pages.statistics.totalSections">Общо отсечки</th>
+                            <th scope="col" data-i18n="pages.statistics.totalKm">Общо км</th>
                         </tr>
                     </thead>
                     <tbody id="statistics-table-body">
                     </tbody>
                 </table>
             </div>
-        </div>
-    </div>
+        </article>
+    </main>
 
-    <footer>
+    <footer class="site-footer">
         <p>&copy; 2026 <a href="/">bg-speed-zones.com</a> - <span data-i18n="siteFooter.text">Интерактивна карта на отсечки средна скорост в България</span></p>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="locales/bg.js"></script>
-    <script src="locales/en.js"></script>
-    <script src="i18n.js"></script>
-    <script src="roads-data-cached.js"></script>
-    <script>
-        const pageText = window.AppI18n ? window.AppI18n.t : (key) => key;
-
-        // Process road data and calculate statistics by date
-        function processRoadStatistics() {
-            const { ROAD_TRACKS } = window.RoadData;
-            const allRoads = [...ROAD_TRACKS.highways, ...ROAD_TRACKS.mainRoads, ...(ROAD_TRACKS.secondaryRoads || [])]
-                .filter(road => road.status !== 'pending');
-
-            const roadsByDate = {};
-            allRoads.forEach(road => {
-                const date = road.active_since || 'Unknown';
-                if (!roadsByDate[date]) {
-                    roadsByDate[date] = { count: 0, distance: 0, roads: [] };
-                }
-                roadsByDate[date].count++;
-                roadsByDate[date].distance += road.distance;
-                roadsByDate[date].roads.push(road);
-            });
-
-            const sortedDates = Object.keys(roadsByDate).sort((a, b) => {
-                if (a === 'Unknown') return 1;
-                if (b === 'Unknown') return -1;
-                return new Date(a) - new Date(b);
-            });
-
-            let cumulativeCount = 0;
-            let cumulativeDistance = 0;
-            const statistics = [];
-
-            sortedDates.forEach(date => {
-                cumulativeCount += roadsByDate[date].count;
-                cumulativeDistance += roadsByDate[date].distance;
-                statistics.push({
-                    date: date,
-                    newCount: roadsByDate[date].count,
-                    newDistance: roadsByDate[date].distance,
-                    cumulativeCount: cumulativeCount,
-                    cumulativeDistance: cumulativeDistance
-                });
-            });
-
-            return statistics;
-        }
-
-        function generateStatistics() {
-            const statistics = processRoadStatistics();
-
-            const tableBody = document.getElementById('statistics-table-body');
-            if (tableBody) {
-                tableBody.innerHTML = '';
-                statistics.forEach(stat => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${stat.date}</td>
-                        <td>${stat.newCount}</td>
-                        <td>${stat.newDistance.toFixed(2)} ${pageText('pages.statistics.kmUnit')}</td>
-                        <td>${stat.cumulativeCount}</td>
-                        <td>${stat.cumulativeDistance.toFixed(2)} ${pageText('pages.statistics.kmUnit')}</td>
-                    `;
-                    tableBody.appendChild(row);
-                });
-            }
-
-            const ctx = document.getElementById('growth-chart');
-            if (ctx) {
-                new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels: statistics.map(s => s.date),
-                        datasets: [
-                            {
-                                label: pageText('pages.statistics.cumulativeKm'),
-                                data: statistics.map(s => s.cumulativeDistance),
-                                borderColor: '#3498db',
-                                backgroundColor: 'rgba(52, 152, 219, 0.1)',
-                                fill: true,
-                                tension: 0.4,
-                                yAxisID: 'y'
-                            },
-                            {
-                                label: pageText('pages.statistics.cumulativeSections'),
-                                data: statistics.map(s => s.cumulativeCount),
-                                borderColor: '#e74c3c',
-                                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                                fill: true,
-                                tension: 0.4,
-                                yAxisID: 'y1'
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: { mode: 'index', intersect: false },
-                        plugins: {
-                            title: { display: true, text: pageText('pages.statistics.chartNetworkTitle'), font: { size: 16 } },
-                            legend: { display: true, position: 'top' }
-                        },
-                        scales: {
-                            y: { type: 'linear', display: true, position: 'left', title: { display: true, text: pageText('pages.statistics.kilometersAxis') } },
-                            y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: pageText('pages.statistics.sectionsAxis') }, grid: { drawOnChartArea: false } }
-                        }
-                    }
-                });
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', generateStatistics);
-    </script>
+    <script src="locales/bg.js?v=20261222"></script>
+    <script src="locales/en.js?v=20261222"></script>
+    <script src="i18n.js?v=20261222"></script>
+    <script src="site.js?v=20261222"></script>
+    <script src="roads-data-cached.js?v=20261222"></script>
+    <script src="statistics.js?v=20261222"></script>
 </body>
 
 </html>
