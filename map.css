@@ -253,3 +253,130 @@ body.map-page { height: 100%; padding: 0; overflow: hidden; line-height: normal;
   body.searching .chips, body.searching .group-title { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .panel, .leaflet-bottom, .road-path { transition: none !important; } .road-pulse { animation: none; stroke-opacity: 0; } }
+
+/* ===== MAP / DIAGRAM SWITCH ===== */
+.view-switch {
+  position: fixed; z-index: 1050; top: 72px; left: 392px; display: flex; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+}
+.view-switch button {
+  border: 0; background: transparent; cursor: pointer; border-radius: 8px; min-height: 34px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: .45rem; font-size: .84rem; font-weight: 700; color: var(--text-2);
+}
+.view-switch button:hover { background: var(--hover); }
+.view-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.view-switch svg { width: 16px; height: 16px; }
+
+/* ===== DIAGRAM ===== */
+.schema { display: none; }
+body[data-view="schema"] #map { visibility: hidden; }
+body[data-view="schema"] .schema { display: block; }
+body[data-view="schema"] .legend-pill { display: none; }
+.schema {
+  position: fixed; z-index: 1000; top: 126px; left: 392px; right: 0; bottom: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 16px 24px 0; scrollbar-gutter: stable;
+}
+.schema:focus-visible { outline-offset: -2px; }
+.schema-total { font-size: .95rem; font-weight: 700; margin: 0 2px 4px; }
+.schema-jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 8px; background: var(--bg); }
+.schema-jump button { border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 7px; }
+.schema-jump button[hidden] { display: none; }
+.schema-jump button:hover .s-code { filter: brightness(1.15); }
+.schema-jump .s-code { display: block; font-size: .8rem; }
+.schema-note { font-size: .78rem; line-height: 1.45; color: var(--text-2); margin: 0 2px 12px; }
+.schema-legend { display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .76rem; font-weight: 600; color: var(--text-2); margin: 0 2px 8px; }
+.schema-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.schema-legend .ln { width: 18px; height: 4px; border-radius: 2px; background: currentColor; }
+.schema-legend .ln-dashed { border-radius: 0; background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px); }
+.s-roads { display: flex; flex-wrap: wrap; gap: 12px; }
+.s-road { background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px 14px; }
+.s-road { scroll-margin-top: 52px; }
+.s-road:focus:not(:focus-visible) { outline: 0; }
+.s-road[hidden] { display: none; }
+.s-road header { display: flex; align-items: center; gap: .65rem; }
+.s-code { flex: none; min-width: 42px; text-align: center; color: #fff; font-weight: 800; font-size: .88rem; line-height: 1; padding: .4rem .5rem; border-radius: 7px; }
+.s-code.s-highway { background: #15703a; } /* the colours of Bulgarian road signs */
+.s-code.s-main { background: #1d4fae; }
+.s-title { line-height: 1.25; min-width: 0; }
+.s-title b { display: block; font-size: .95rem; font-weight: 800; letter-spacing: -.01em; }
+.s-title span { font-size: .8rem; color: var(--text-2); }
+.s-title .s-count { white-space: nowrap; }
+.s-limit { flex: none; width: 34px; height: 34px; margin-left: auto; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 4px solid #d4202a; color: #111; font-size: .74rem; font-weight: 800; letter-spacing: -.03em; }
+
+.s-track { display: flex; --rail: color-mix(in srgb, var(--text-3) 45%, var(--surface-solid)); }
+.s-track > * { flex: none; position: relative; }
+.s-section { border: 0; background: transparent; cursor: pointer; padding: 0; }
+.s-section::before, .s-gap::before, .s-end::before { content: ''; position: absolute; }
+.s-section::before { background: var(--color); transition: box-shadow .15s ease, opacity .2s ease; }
+.s-gap::before, .s-end::before { background: var(--rail); }
+/* break mark: two short strokes across the line */
+.s-gap::after { content: ''; position: absolute; width: 9px; height: 16px; background: var(--surface-solid); border: solid var(--text-3); border-width: 0 2px; transform: translate(-50%, -50%) skewX(-18deg); }
+.s-info { font-size: .78rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.s-info b { font-weight: 700; }
+.s-info small { font-size: .72rem; font-weight: 500; color: var(--text-2); }
+.s-node { z-index: 2; pointer-events: none; }
+.s-node::before { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--surface-solid); border: 3px solid var(--text); transform: translate(-50%, -50%); }
+.s-node > span { font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.s-end > span { font-size: .74rem; color: var(--text-2); white-space: nowrap; }
+.s-hover::before, .s-section:hover::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color) 30%, transparent); }
+.s-selected::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color) 38%, transparent); }
+.s-has-selection .s-section:not(.s-selected)::before { opacity: .35; }
+.s-off { cursor: default; }
+.s-off::before { opacity: .15 !important; box-shadow: none !important; }
+.s-off .s-info { opacity: .45; }
+
+/* horizontal: names slanted above the line, lengths below it */
+.s-horizontal .s-road { flex: 1 1 auto; }
+.s-horizontal .s-track { height: 142px; --y: 92px; }
+.s-horizontal .s-section { width: max(52px, var(--km) * var(--scale) * 1px); height: 100%; }
+.s-horizontal .s-section::before { left: 0; right: 0; top: calc(var(--y) - 5px); height: 10px; }
+.s-horizontal .s-section.s-pending::before { background: repeating-linear-gradient(90deg, var(--color) 0 8px, transparent 8px 13px); }
+.s-horizontal .s-info { position: absolute; top: calc(var(--y) + 12px); left: 50%; transform: translateX(-50%); text-align: center; display: grid; justify-items: center; }
+.s-horizontal .s-info .badge { margin: 1px 0 0; }
+.s-horizontal .s-gap { width: 40px; }
+.s-horizontal .s-gap::before, .s-horizontal .s-end::before { left: 0; right: 0; top: calc(var(--y) - 2px); height: 4px; }
+.s-horizontal .s-gap::after { left: 50%; top: var(--y); }
+.s-horizontal .s-node::before { top: var(--y); }
+.s-horizontal .s-node > span { position: absolute; left: 3px; bottom: calc(100% - var(--y) + 9px); transform-origin: 0 100%; transform: rotate(-32deg); }
+.s-horizontal .s-end { min-width: 52px; }
+.s-horizontal .s-end > span { display: block; padding: calc(var(--y) + 12px) 12px 0 0; }
+.s-horizontal .s-end-last > span { padding: calc(var(--y) + 12px) 0 0 12px; text-align: right; }
+
+/* vertical: a list of stops along the line */
+.s-vertical .s-roads, .s-vertical.s-roads { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); align-items: start; }
+.s-vertical .s-track { flex-direction: column; margin-top: 10px; --x: 21px; }
+.s-vertical .s-section { height: max(46px, var(--km) * var(--scale) * 1px); width: 100%; text-align: left; border-radius: 8px; }
+.s-vertical .s-section::before { left: calc(var(--x) - 5px); width: 10px; top: 0; bottom: 0; }
+.s-vertical .s-section.s-pending::before { background: repeating-linear-gradient(180deg, var(--color) 0 8px, transparent 8px 13px); }
+.s-vertical .s-info { position: absolute; left: 46px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: .3rem; }
+.s-vertical .s-gap { height: 44px; }
+.s-vertical .s-gap::before, .s-vertical .s-end::before { left: calc(var(--x) - 2px); width: 4px; top: 0; bottom: 0; }
+.s-vertical .s-gap::after { left: var(--x); top: 50%; transform: translate(-50%, -50%) rotate(90deg) skewX(-18deg); }
+.s-vertical .s-node::before { left: var(--x); }
+.s-vertical .s-node > span { position: absolute; left: 46px; transform: translateY(-50%); font-size: .88rem; }
+.s-vertical .s-end { height: 34px; }
+.s-vertical .s-end > span { position: absolute; left: 46px; top: 0; }
+.s-vertical .s-end-last > span { top: auto; bottom: 0; }
+
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (max-width: 1000px) {
+  .view-switch { top: calc(var(--top) + 8px); left: calc(8px + var(--sal)); padding: 3px; }
+  .view-switch button { min-height: 44px; padding: 0 12px; }
+  /* small screens start with the roads; the note follows them */
+  body[data-view="schema"] .schema { display: flex; flex-direction: column; }
+  .schema > * { flex: none; }
+  .schema-note { order: 1; margin: 12px 2px 0; }
+  /* one row that scrolls sideways; the fade shows that there is more */
+  .schema-jump { flex-wrap: nowrap; overflow-x: auto; gap: 0; padding: 0 24px 0 0; margin: 0 -10px 4px; scrollbar-width: none; }
+  .schema-jump::-webkit-scrollbar { display: none; }
+  .schema-jump::after { content: ''; position: sticky; right: -24px; flex: none; width: 34px; margin-left: -10px; background: linear-gradient(90deg, transparent, var(--bg)); pointer-events: none; }
+  .schema-jump button { flex: none; min-width: 48px; min-height: 44px; padding: 0 3px; }
+  .schema-jump button:first-child { margin-left: 7px; }
+  .show-detail ~ .schema .schema-jump, .show-detail ~ .schema .schema-total { display: none; }
+  .show-detail ~ .view-switch { display: none; } /* leaves the room to the selected section */
+  .schema { top: calc(var(--top) + 66px); left: var(--sal); right: var(--sar); bottom: var(--sheet-h, 0px); padding: 0 10px 16px; } /* ends at the bottom sheet, so a selected section is never behind it */
+  .show-detail ~ .schema { top: var(--top); padding-top: 10px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 1000px) {
+  .view-switch { left: calc(16px + var(--sal) + min(320px, 44vw)); }
+  .schema { left: calc(8px + var(--sal) + min(320px, 44vw)); bottom: 0; }
+}

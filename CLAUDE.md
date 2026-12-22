@@ -16,6 +16,8 @@ This is an interactive web map visualization showing certified average speed mon
 - `globi-sredna-skorost.html`, `statistika.html`, `za-kartata.html` - Bulgarian public information pages
 - `en/globi-sredna-skorost.html`, `en/statistika.html`, `en/za-kartata.html` - English public information pages
 - `map-script.js` - Map page: Leaflet map, side panel / bottom sheet with list, search and details
+- `schema.js` - Diagram view of the map page: one line per road, generated from the section coordinates
+- `bulgaria-outline.js` - Simplified country outline (OpenStreetMap, ODbL) that sets Bulgaria apart from its neighbours
 - `statistics.js` - Statistics page: table and SVG growth charts calculated from the road data
 - `site.js` - Shared by all pages: light/dark theme and the mobile menu
 - `i18n.js` - Language helper; fills `data-i18n`, `data-i18n-html` and `data-i18n-attr` elements
@@ -50,6 +52,9 @@ Each road segment contains:
 **Map Page**
 - Side panel with totals, search, filter chips and the list of sections; selecting one opens its details
 - Phones in portrait get a draggable bottom sheet (peek, half, full), phones in landscape a narrow side panel
+- `Map / Diagram` switch (`localStorage.view`, `#schema` opens the diagram); both views share the list, search, filters and details
+- Zoomed out, the basemap shows only the country, main roads and big cities; `simplify()` in `map-script.js` returns the rest from zoom 11
+- A road that is not yet in `ROADS` in `schema.js` still gets a line, ordered west to east; add its code and end cities there
 - "New" sections are the latest batch by `added_on` (or `active_since`); `status: "pending"` sections are grey, dashed and left out of all totals
 - `active_since` of sections with `added_on` is the date BG Toll published them, so the details call it "published"
 - Vector basemap from OpenFreeMap through MapLibre, with the layers recoloured per theme (`MAP_COLORS`), loaded after the sections; without WebGL or the CDN it falls back to OpenStreetMap tiles
@@ -76,7 +81,7 @@ Each road segment contains:
 
 ### Changing Scripts, Styles or Data
 
-Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222-2`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
+Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222-4`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
 
 The date of the data is in `brand.updated`, `header.title` and `pages.about.noteText` in both locale files, and in the matching static text of the pages. Static text in the HTML must equal the locale text.
 

@@ -42,6 +42,27 @@ window.AppLocales.bg = {
         zoomIn: 'Приближи',
         zoomOut: 'Отдалечи'
     },
+    view: {
+        label: 'Изглед',
+        map: 'Карта',
+        schema: 'Схема'
+    },
+    schema: {
+        label: 'Схема на отсечките по пътища',
+        note: 'Дължините на отсечките са в мащаб, без най-късите. Разстоянията между отсечките са съкратени и не показват официален километраж.',
+        jump: 'Към път',
+        sectionOne: '{n} отсечка',
+        sectionMany: '{n} отсечки',
+        roadOne: '{n} път',
+        roadMany: '{n} пътя',
+        total: '{sections} на {roads}',
+        activeOne: '{n} активна',
+        activeMany: '{n} активни',
+        pendingOne: '{n} чака проверка',
+        pendingMany: '{n} чакат проверка',
+        split: '{active} и {pending}',
+        shown: '{n} от {sections}'
+    },
     panel: {
         label: 'Списък с отсечки',
         expand: 'Разгъни панела',

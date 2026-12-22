@@ -42,6 +42,27 @@ window.AppLocales.en = {
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out'
     },
+    view: {
+        label: 'View',
+        map: 'Map',
+        schema: 'Diagram'
+    },
+    schema: {
+        label: 'Diagram of the sections by road',
+        note: 'Section lengths are to scale, except the shortest ones. The distances between sections are shortened and do not show official road kilometres.',
+        jump: 'Go to road',
+        sectionOne: '{n} section',
+        sectionMany: '{n} sections',
+        roadOne: '{n} road',
+        roadMany: '{n} roads',
+        total: '{sections} on {roads}',
+        activeOne: '{n} active',
+        activeMany: '{n} active',
+        pendingOne: '{n} awaiting a check',
+        pendingMany: '{n} awaiting a check',
+        split: '{active} and {pending}',
+        shown: '{n} of {sections}'
+    },
     panel: {
         label: 'List of sections',
         expand: 'Expand the panel',
