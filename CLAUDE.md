@@ -15,10 +15,14 @@ This is an interactive web map visualization showing certified average speed mon
 - `en/index.html` - English main application entry point
 - `globi-sredna-skorost.html`, `statistika.html`, `za-kartata.html` - Bulgarian public information pages
 - `en/globi-sredna-skorost.html`, `en/statistika.html`, `en/za-kartata.html` - English public information pages
-- `map-script.js` - Primary application logic with Leaflet.js map implementation
-- `i18n.js` - Language helper for dynamic UI text and language switching
-- `locales/bg.js`, `locales/en.js` - Translation dictionaries for dynamic UI text
-- `styles.css` - Responsive styling with mobile-first design and collapsible UI components
+- `map-script.js` - Map page: Leaflet map, side panel / bottom sheet with list, search and details
+- `statistics.js` - Statistics page: table and SVG growth charts calculated from the road data
+- `site.js` - Shared by all pages: light/dark theme and the mobile menu
+- `i18n.js` - Language helper; fills `data-i18n`, `data-i18n-html` and `data-i18n-attr` elements
+- `locales/bg.js`, `locales/en.js` - Translation dictionaries for all UI text
+- `site.css` - Design tokens (colours, both themes), top bar, menu and information pages
+- `map.css` - Map page only; loaded after `site.css`
+- `404.html` - Served at any address, so its asset paths are absolute
 
 **Data Layer**
 - `roads-data-cached.js` - Main data file containing all road configurations with coordinates, speed limits, and camera metadata
@@ -43,16 +47,17 @@ Each road segment contains:
 
 ### Key Features
 
-**Interactive Map Controls**
-- Individual road segment toggles with distance information
-- Collapsible control panel (auto-collapsed on mobile)
-- Responsive legend with road type statistics
-- Map bounds restricted to Bulgaria territory
+**Map Page**
+- Side panel with totals, search, filter chips and the list of sections; selecting one opens its details
+- Phones in portrait get a draggable bottom sheet (peek, half, full), phones in landscape a narrow side panel
+- "New" sections are the latest batch by `added_on` (or `active_since`); `status: "pending"` sections are grey, dashed and left out of all totals
+- `active_since` of sections with `added_on` is the date BG Toll published them, so the details call it "published"
+- Vector basemap from OpenFreeMap through MapLibre, loaded after the sections; without WebGL or the CDN it falls back to OpenStreetMap tiles
 
-**Mobile Optimization**
-- Responsive design with mobile-specific popup positioning
-- Touch-friendly controls and auto-collapse behavior
-- Viewport-aware popup handling
+**Theme**
+- Follows the system until the visitor picks one (`localStorage.theme`); an inline script in each `<head>` applies it before the first paint
+
+**Phone breakpoints** are repeated in `site.css`, `map.css` and `map-script.js`; change them together.
 
 **Internationalization and SEO**
 - Bulgarian remains the default language at root URLs.
@@ -69,27 +74,23 @@ Each road segment contains:
 2. **Regenerating Cache**: Use `cache-generator/cache-generator.html` locally to process configurations into `roads-data-cached.js`
 3. **Camera Images**: Add corresponding JPG files to `camera-images/` directory using lowercase filenames matching location names
 
+### Changing Scripts, Styles or Data
+
+Browsers cache local `.js` and `.css` files for 4 hours. Pages load them with a version, for example `site.css?v=20261222`. After changing any of them, including `roads-data-cached.js`, raise the version in all HTML files.
+
+The date of the data is in `brand.updated`, `header.title` and `pages.about.noteText` in both locale files, and in the matching static text of the pages. Static text in the HTML must equal the locale text.
+
 ### Testing Changes
 
-Open `index.html` or `en/index.html` in a web browser - no build process required. The application loads:
-1. Leaflet.js from CDN for mapping functionality
-2. Translation dictionaries from `locales/`
-3. Cached road data from local file
-4. Main application script with UI interactions
+Run `python3 serve.py` and open `http://localhost:8000/` or `/en/` - no build process required. The server supports the clean URLs used by the links. Third-party libraries are pinned with integrity hashes; update the hash together with the version.
 
 ### Code Organization
 
-**Map Initialization Flow**:
-1. Initialize Leaflet map with Bulgaria bounds and zoom restrictions
-2. Load and parse road data from `ROAD_TRACKS` configuration
-3. Create interactive controls and legend components
-4. Generate map layers for each road category with color coding
-5. Add markers for start/end points with popup information
-
-**UI Component Pattern**:
-- Collapsible panels use toggle functions with CSS transforms
-- Mobile responsiveness handled through media queries and JavaScript viewport detection
-- Public information content lives in standalone HTML pages rather than modal fragments
+**Map Initialization Flow** (`map-script.js`):
+1. Read `ROAD_TRACKS` and derive kind, colour, display name and search text for each section
+2. Create the Leaflet map and draw the sections and camera points
+3. Render totals, filter chips, list and legend
+4. Load the basemap
 
 ## Data Sources
 
