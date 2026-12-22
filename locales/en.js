@@ -83,7 +83,7 @@ window.AppLocales.en = {
         missingRoadData: 'Error: roads-data-cached.js file not found. Please ensure the file is in the same folder.'
     },
     console: {
-        newestActiveDate: 'Most recent active_since date:'
+        newestActiveDate: 'Date of the latest added sections:'
     },
     pages: {
         about: {

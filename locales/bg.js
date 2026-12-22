@@ -83,7 +83,7 @@ window.AppLocales.bg = {
         missingRoadData: 'Грешка: файлът roads-data-cached.js не е намерен. Моля, уверете се, че е в същата папка.'
     },
     console: {
-        newestActiveDate: 'Най-нова дата active_since:'
+        newestActiveDate: 'Дата на последно добавените отсечки:'
     },
     pages: {
         about: {

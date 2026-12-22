@@ -26,6 +26,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 4.828,
       "active_since": "2026-9-18",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.573843,
@@ -3600,6 +3601,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 32.879,
       "active_since": "2026-10-3",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.200744,
@@ -6127,6 +6129,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 34.67,
       "active_since": "2026-10-20",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.343617,
@@ -8770,6 +8773,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 35.87,
       "active_since": "2026-11-13",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.464952,
@@ -12045,6 +12049,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 17.74,
       "active_since": "2026-10-23",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.540557,
@@ -17148,6 +17153,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 2.575,
       "active_since": "2026-8-31",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.34582,
@@ -17804,6 +17810,7 @@ const ROAD_TRACKS = {
       "speedLimit": 140,
       "distance": 14.231,
       "active_since": "2026-8-28",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           41.684623,
@@ -27435,6 +27442,7 @@ const ROAD_TRACKS = {
       "speedLimit": 90,
       "distance": 28.74,
       "active_since": "2026-11-3",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           43.1587,
@@ -34252,6 +34260,7 @@ const ROAD_TRACKS = {
       "speedLimit": 90,
       "distance": 8.897,
       "active_since": "2026-9-30",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.715599,
@@ -34991,6 +35000,7 @@ const ROAD_TRACKS = {
       "speedLimit": 90,
       "distance": 11.472,
       "active_since": "2026-7-29",
+      "added_on": "2026-12-22",
       "coordinates": [
         [
           42.460562,

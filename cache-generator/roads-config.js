@@ -4,6 +4,8 @@
 //   status: "pending"      - awaiting a metrological check, shown as not active and left out of the statistics
 //   statusReason           - key from popup.statusReasons in locales/
 //   pendingDirection       - only this direction is awaiting a check, the other one is active
+//   added_on               - date the section was added to the map; all sections from the latest
+//                            update are shown in red. Without it active_since is used
 // For sections added on 2026-12-22, active_since is the date BG Toll published the section map,
 // because the official list does not give a start date.
 const ROAD_TRACKS = {
@@ -23,7 +25,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 4.828,
-            "active_since": "2026-9-18"
+            "active_since": "2026-9-18",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-trakia-vakarel-ihtiman",
@@ -173,7 +176,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 32.879,
-            "active_since": "2026-10-3"
+            "active_since": "2026-10-3",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-trakia-zagore-polsko-padarevo",
@@ -188,7 +192,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 34.67,
-            "active_since": "2026-10-20"
+            "active_since": "2026-10-20",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-trakia-polsko-padarevo-kabile",
@@ -203,7 +208,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 35.87,
-            "active_since": "2026-11-13"
+            "active_since": "2026-11-13",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-trakia-kabile-vodenichane",
@@ -218,7 +224,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 17.74,
-            "active_since": "2026-10-23"
+            "active_since": "2026-10-23",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-trakia-krastina-vetren",
@@ -349,7 +356,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 2.575,
-            "active_since": "2026-8-31"
+            "active_since": "2026-8-31",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-struma-bulgarchevo-pokrovnik",
@@ -385,7 +393,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 14.231,
-            "active_since": "2026-8-28"
+            "active_since": "2026-8-28",
+            "added_on": "2026-12-22"
         },
         {
             id: "am-struma-sandanski-damianica",
@@ -682,7 +691,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 90,
             distance: 28.74,
-            "active_since": "2026-11-3"
+            "active_since": "2026-11-3",
+            "added_on": "2026-12-22"
         },
         {
             id: "I-4-5",
@@ -835,7 +845,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 90,
             distance: 8.897,
-            "active_since": "2026-9-30"
+            "active_since": "2026-9-30",
+            "added_on": "2026-12-22"
         },
         {
             id: "I-8",
@@ -850,7 +861,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 90,
             distance: 11.472,
-            "active_since": "2026-7-29"
+            "active_since": "2026-7-29",
+            "added_on": "2026-12-22"
         },
         {
             id: "II-55",

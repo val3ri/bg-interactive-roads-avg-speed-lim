@@ -528,24 +528,18 @@ function showLoading(show) {
     }
 }
 
-// Find the most recent active_since date across all roads
-function findNewestActiveDate(roads) {
-    let newestDate = null;
-    let newestDateObj = null;
+// Date used to decide which sections are new: when they were added to the map,
+// or when they became active if that is not recorded
+function getNewnessDate(road) {
+    return road.added_on || road.active_since;
+}
 
-    roads.forEach(road => {
-        if (road.active_since) {
-            // Convert to Date object for proper comparison
-            const currentDateObj = new Date(road.active_since);
-
-            if (!newestDateObj || currentDateObj > newestDateObj) {
-                newestDateObj = currentDateObj;
-                newestDate = road.active_since; // Keep the original string format
-            }
-        }
-    });
-
-    return newestDate;
+// Find the most recent newness date across all roads
+function findNewestDate(roads) {
+    return roads.map(getNewnessDate).filter(Boolean).reduce(
+        (newest, date) => (!newest || new Date(date) > new Date(newest) ? date : newest),
+        null
+    );
 }
 
 // Main initialization function (NO API CALLS - uses cached data only)
@@ -580,8 +574,8 @@ async function initializeBulgariaMap() {
     // Combine all roads
     const allRoads = [...highways, ...mainRoads, ...secondaryRoads];
 
-    // Find the most recent active_since date
-    const newestDate = findNewestActiveDate(allRoads.filter(road => !isPending(road)));
+    // Find the date of the latest update
+    const newestDate = findNewestDate(allRoads.filter(road => !isPending(road)));
     console.log(t('console.newestActiveDate'), newestDate);
 
     // Create controls
@@ -595,10 +589,10 @@ async function initializeBulgariaMap() {
         let color;
         let isNewest = false;
 
-        // Check if this road has the newest active_since date
+        // Check if this road is part of the latest update
         if (isPending(road)) {
             color = PENDING_COLOR;
-        } else if (road.active_since && road.active_since === newestDate) {
+        } else if (newestDate && getNewnessDate(road) === newestDate) {
             color = '#FF0000'; // Red color for newest roads
             isNewest = true;
         } else {
