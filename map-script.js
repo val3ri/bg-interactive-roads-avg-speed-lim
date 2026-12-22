@@ -160,9 +160,11 @@ if (isMobile()) map.attributionControl.setPrefix(false); // only the required cr
 
 // Vector basemap without an API key: OpenFreeMap styles drawn by MapLibre inside Leaflet.
 // MapLibre is about 800 KB, so it loads after the panel and the sections are already usable.
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
+// Both themes use the Positron style with its layers recoloured, so names and roads stay the same.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+const MAP_COLORS = {
+  light: { land: '#e4e9e2', water: '#a3c4dc', green: '#c5d9ba', town: '#d5d9d6', building: '#cdd2d0', road: '#ffffff', casing: '#b3bcc7', rail: '#bcc4cd', border: '#8290a3', label: '#1e293b', halo: 'rgba(255,255,255,.85)', waterLabel: '#264b68', shield: 1 },
+  dark: { land: '#303c51', water: '#1c2c47', green: '#32494d', town: '#3a485f', building: '#404e65', road: '#53647f', casing: '#404e65', rail: '#495871', border: '#7f91ad', label: '#ccd6e4', halo: 'rgba(24,32,46,.85)', waterLabel: '#8fb0d4', shield: .65 },
 };
 const MAPLIBRE = [
   ['link', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css', 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'],
@@ -178,6 +180,34 @@ const loadAsset = ([tag, url, integrity]) => new Promise((resolve, reject) => {
 });
 const currentTheme = () => document.documentElement.dataset.theme;
 let basemap = null;
+let baseStyle = null;
+
+function themedStyle() {
+  const c = MAP_COLORS[currentTheme()];
+  const style = structuredClone(baseStyle);
+  for (const { id, type, paint = {} } of style.layers) {
+    if (type === 'symbol') {
+      paint['text-color'] = /water/.test(id) ? c.waterLabel : c.label;
+      paint['text-halo-color'] = c.halo;
+      if (/shield/.test(id)) { paint['text-color'] = '#1e293b'; paint['icon-opacity'] = c.shield; } // the shield image is white
+      continue;
+    }
+    const color = /^(park|landcover_wood)/.test(id) ? c.green
+      : /^water/.test(id) ? c.water
+      : /residential/.test(id) ? c.town
+      : /^building/.test(id) ? c.building
+      : /^boundary/.test(id) ? c.border
+      : /^railway/.test(id) ? (/dashline/.test(id) ? c.land : c.rail)
+      : /casing|subtle/.test(id) ? c.casing
+      : /^(highway|tunnel|aeroway)/.test(id) ? c.road
+      : c.land;
+    if (type === 'background') paint['background-color'] = color;
+    if (type === 'line') paint['line-color'] = color;
+    if (type === 'fill') { paint['fill-color'] = color; delete paint['fill-outline-color']; }
+    if (id === 'landcover_wood') paint['fill-opacity'] = .75; // Positron hides forests when zoomed out
+  }
+  return style;
+}
 
 function useRasterBasemap() {
   if (basemap) { try { map.removeLayer(basemap); } catch (error) { /* it failed while being added */ } }
@@ -194,9 +224,14 @@ function hasWebGL() {
 async function loadBasemap() {
   if (!hasWebGL()) { useRasterBasemap(); return; }
   try {
-    for (const asset of MAPLIBRE) await loadAsset(asset);
+    const [response] = await Promise.all([
+      fetch(STYLE_URL),
+      (async () => { for (const asset of MAPLIBRE) await loadAsset(asset); })(),
+    ]);
+    if (!response.ok) throw new Error(`Map style: ${response.status}`);
+    baseStyle = await response.json();
     basemap = L.maplibreGL({
-      style: STYLES[currentTheme()],
+      style: themedStyle(),
       attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     });
     basemap.addTo(map);
@@ -204,7 +239,7 @@ async function loadBasemap() {
     let styleLoaded = false;
     gl.once('style.load', () => { styleLoaded = true; });
     gl.on('error', () => { if (!styleLoaded && basemap) useRasterBasemap(); });
-  } catch (error) { // the CDN is unreachable
+  } catch (error) { // the CDN or the style server is unreachable
     useRasterBasemap();
   }
 }
@@ -570,7 +605,7 @@ function renderLegend() {
 }
 
 document.addEventListener('themechange', () => {
-  if (basemap) basemap.getMaplibreMap().setStyle(STYLES[currentTheme()]);
+  if (basemap) basemap.getMaplibreMap().setStyle(themedStyle());
   buildLayers(); applyFilterToMap();
 });
 
