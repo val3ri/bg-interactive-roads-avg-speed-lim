@@ -5,7 +5,7 @@
     <!-- Main page - Bulgarian -->
     <url>
         <loc>https://bg-speed-zones.com/</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/" />
@@ -16,7 +16,7 @@
     <!-- Main page - English -->
     <url>
         <loc>https://bg-speed-zones.com/en/</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/" />
@@ -49,7 +49,7 @@
     <!-- Statistics page - Bulgarian -->
     <url>
         <loc>https://bg-speed-zones.com/statistika</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/statistika" />
@@ -60,7 +60,7 @@
     <!-- Statistics page - English -->
     <url>
         <loc>https://bg-speed-zones.com/en/statistika</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/statistika" />
@@ -71,7 +71,7 @@
     <!-- About page - Bulgarian -->
     <url>
         <loc>https://bg-speed-zones.com/za-kartata</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/za-kartata" />
@@ -82,7 +82,7 @@
     <!-- About page - English -->
     <url>
         <loc>https://bg-speed-zones.com/en/za-kartata</loc>
-        <lastmod>2026-05-14</lastmod>
+        <lastmod>2026-12-22</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
         <xhtml:link rel="alternate" hreflang="bg" href="https://bg-speed-zones.com/za-kartata" />

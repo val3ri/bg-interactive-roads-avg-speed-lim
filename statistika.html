@@ -166,7 +166,8 @@
         // Process road data and calculate statistics by date
         function processRoadStatistics() {
             const { ROAD_TRACKS } = window.RoadData;
-            const allRoads = [...ROAD_TRACKS.highways, ...ROAD_TRACKS.mainRoads, ...(ROAD_TRACKS.secondaryRoads || [])];
+            const allRoads = [...ROAD_TRACKS.highways, ...ROAD_TRACKS.mainRoads, ...(ROAD_TRACKS.secondaryRoads || [])]
+                .filter(road => road.status !== 'pending');
 
             const roadsByDate = {};
             allRoads.forEach(road => {
