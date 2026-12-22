@@ -1,7 +1,30 @@
 // roads-config.js - Configuration file for cache generator
 
+// Optional fields:
+//   status: "pending"      - awaiting a metrological check, shown as not active and left out of the statistics
+//   statusReason           - key from popup.statusReasons in locales/
+//   pendingDirection       - only this direction is awaiting a check, the other one is active
+// For sections added on 2026-12-22, active_since is the date BG Toll published the section map,
+// because the official list does not give a start date.
 const ROAD_TRACKS = {
     highways: [
+        {
+            id: "am-trakia-krushovica-vakarel",
+            name: "АМ Тракия (Крушовица - Вакарел)",
+            startPoint: {
+                name: "Крушовица",
+                coordinates: [42.573843, 23.657359]
+            },
+            endPoint: {
+                name: "Вакарел",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "vakarel.jpg",
+                coordinates: [42.5504229, 23.7028117]
+            },
+            speedLimit: 140,
+            distance: 4.828,
+            "active_since": "2026-9-18"
+        },
         {
             id: "am-trakia-vakarel-ihtiman",
             name: "АМ Тракия (Вакарел - Ихтиман)",
@@ -136,6 +159,68 @@ const ROAD_TRACKS = {
             "active_since": "2025-11-7"
         },
         {
+            id: "am-trakia-chirpan-pamukchii",
+            name: "АМ Тракия (Чирпан - Памукчии)",
+            startPoint: {
+                name: "Чирпан",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "chirpan.jpg",
+                coordinates: [42.200688, 25.280754]
+            },
+            endPoint: {
+                name: "Памукчии",
+                coordinates: [42.329609, 25.629861]
+            },
+            speedLimit: 140,
+            distance: 32.879,
+            "active_since": "2026-10-3"
+        },
+        {
+            id: "am-trakia-zagore-polsko-padarevo",
+            name: "АМ Тракия (Загоре - Полско Пъдарево)",
+            startPoint: {
+                name: "Загоре",
+                coordinates: [42.343747, 25.689656]
+            },
+            endPoint: {
+                name: "Полско Пъдарево",
+                coordinates: [42.465103, 26.071014]
+            },
+            speedLimit: 140,
+            distance: 34.67,
+            "active_since": "2026-10-20"
+        },
+        {
+            id: "am-trakia-polsko-padarevo-kabile",
+            name: "АМ Тракия (Полско Пъдарево - Кабиле)",
+            startPoint: {
+                name: "Полско Пъдарево",
+                coordinates: [42.465103, 26.071014]
+            },
+            endPoint: {
+                name: "Кабиле",
+                coordinates: [42.54067, 26.484135]
+            },
+            speedLimit: 140,
+            distance: 35.87,
+            "active_since": "2026-11-13"
+        },
+        {
+            id: "am-trakia-kabile-vodenichane",
+            name: "АМ Тракия (Кабиле - Воденичане)",
+            startPoint: {
+                name: "Кабиле",
+                coordinates: [42.54067, 26.484135]
+            },
+            endPoint: {
+                name: "Воденичане",
+                coordinates: [42.556901, 26.692689]
+            },
+            speedLimit: 140,
+            distance: 17.74,
+            "active_since": "2026-10-23"
+        },
+        {
             id: "am-trakia-krastina-vetren",
             name: "АМ Тракия (Кръстина - Ветрен)",
             startPoint: {
@@ -191,6 +276,8 @@ const ROAD_TRACKS = {
             speedLimit: 140,
             distance: 21.288,
             "active_since": "2025-9-6",
+            status: "pending",
+            statusReason: "roadworks",
         },
         {
             id: "am-hemus-devnia-ignatievo",
@@ -250,6 +337,21 @@ const ROAD_TRACKS = {
             "active_since": "2025-11-2"
         },
         {
+            id: "am-struma-iaz-diakovo-diakovo",
+            name: "АМ Струма (яз. Дяково - Дяково)",
+            startPoint: {
+                name: "яз. Дяково",
+                coordinates: [42.34582, 23.095353]
+            },
+            endPoint: {
+                name: "Дяково",
+                coordinates: [42.324184, 23.095974]
+            },
+            speedLimit: 140,
+            distance: 2.575,
+            "active_since": "2026-8-31"
+        },
+        {
             id: "am-struma-bulgarchevo-pokrovnik",
             name: "АМ Струма (Българчево - Покровник)",
             startPoint: {
@@ -267,6 +369,23 @@ const ROAD_TRACKS = {
             speedLimit: 140,
             distance: 2.329,
             "active_since": "2025-9-6"
+        },
+        {
+            id: "am-struma-dolna-gradeshnica-sandanski",
+            name: "АМ Струма (Долна Градешница - Сандански)",
+            startPoint: {
+                name: "Долна Градешница",
+                coordinates: [41.684632, 23.181644]
+            },
+            endPoint: {
+                name: "Сандански",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "sandanski.jpg",
+                coordinates: [41.5730168, 23.2396528]
+            },
+            speedLimit: 140,
+            distance: 14.231,
+            "active_since": "2026-8-28"
         },
         {
             id: "am-struma-sandanski-damianica",
@@ -323,7 +442,8 @@ const ROAD_TRACKS = {
             },
             speedLimit: 140,
             distance: 8.9,
-            "active_since": "2025-9-12"
+            "active_since": "2025-9-12",
+            pendingDirection: { from: "Момково", to: "Свиленград" }
         },
         {
             id: "am-marica-harmanli-liubimec",
@@ -343,35 +463,35 @@ const ROAD_TRACKS = {
             speedLimit: 140,
             distance: 20.9,
             "active_since": "2025-9-12"
+        },
+        {
+            id: "skorostna-tangentna",
+            name: "АМ Европа, Северна скоростна тангента (Илиянци - Чепинци)",
+            startPoint: {
+                "name": "Илиянци",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "chepinci.jpg",
+                "coordinates": [
+                    42.7653772,
+                    23.2968856
+                ]
+            },
+            endPoint: {
+                "name": "Чепинци",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "ilianci.jpg",
+                "coordinates": [
+                    42.7195694,
+                    23.4005384
+                ]
+            },
+            speedLimit: 120,
+            distance: 10.278,
+            "active_since": "2025-9-6"
         }
     ],
 
     mainRoads: [
-        {
-            id: "I-1",
-            name: "I-1 Слатино - Кочериновo",
-            startPoint: {
-                "name": "Слатино",
-                "description": "Камерите са на метална конструкция над пътя",
-                "image": "slatino.jpg",
-                "coordinates": [
-                    42.1578707,
-                    23.0411316
-                ]
-            },
-            endPoint: {
-                "name": "Кочериновo",
-                "description": "Камерите са на метална конструкция над пътя на входа на Кочериново",
-                "image": "kocherinovo.jpg",
-                "coordinates": [
-                    42.0640942,
-                    23.0385459
-                ]
-            },
-            speedLimit: 90,
-            distance: 10.586,
-            "active_since": "2025-9-6"
-        },
         {
             id: "I-1-2",
             name: "I-1 Срацимирово - Жеглица",
@@ -473,31 +593,6 @@ const ROAD_TRACKS = {
             "active_since": "2025-10-24"
         },
         {
-            id: "I-4-1",
-            name: "I-4 Български извор - Сопот",
-            startPoint: {
-                "name": "Български извор",
-                "description": "Камерите са на метална конструкция над пътя - на входа/изхода на Български извор. След бензиностанцията.",
-                "image": "bulgarski-izvor.jpg",
-                "coordinates": [
-                    43.038396,
-                    24.273818
-                ]
-            },
-            endPoint: {
-                "name": "Сопот",
-                "description": "Камерите са на метална конструкция над пътя - на разклона за Славщица",
-                "image": "sopot.jpg",
-                "coordinates": [
-                    43.0342221,
-                    24.3820344
-                ]
-            },
-            speedLimit: 90,
-            distance: 9.198,
-            "active_since": "2025-9-6"
-        },
-        {
             id: "I-4-2",
             name: "I-4 Сопот - Голец",
             startPoint: {
@@ -573,6 +668,23 @@ const ROAD_TRACKS = {
             "active_since": "2025-10-24"
         },
         {
+            id: "I-4-6",
+            name: "I-4 Моравица - Омуртаг",
+            startPoint: {
+                name: "Моравица",
+                coordinates: [43.1587, 26.129333]
+            },
+            endPoint: {
+                name: "Омуртаг",
+                "description": "Камерите са на метална конструкция над пътя",
+                "image": "omurtag.jpg",
+                coordinates: [43.11822, 26.4149195]
+            },
+            speedLimit: 90,
+            distance: 28.74,
+            "active_since": "2026-11-3"
+        },
+        {
             id: "I-4-5",
             name: "I-4 Омуртаг - Пролаз",
             startPoint: {
@@ -637,7 +749,7 @@ const ROAD_TRACKS = {
                     25.8724194
                 ]
             },
-            speedLimit: 80 - 90,
+            speedLimit: 90,
             distance: 8.7,
             "active_since": "2025-10-5"
         },
@@ -711,29 +823,34 @@ const ROAD_TRACKS = {
             "active_since": "2025-11-2"
         },
         {
-            id: "I-6",
-            name: "I-6 Радомир - Беланица",
+            id: "I-5-6",
+            name: "I-5 Шипка - Крън",
             startPoint: {
-                "name": "Радомир",
-                "description": "Камерите са на метална конструкция над пътя",
-                "image": "radomir.jpg",
-                "coordinates": [
-                    42.5550108,
-                    22.9651796
-                ]
+                name: "Шипка",
+                coordinates: [42.715599, 25.323435]
             },
             endPoint: {
-                "name": "Беланица",
-                "description": "Камерите са на метална конструкция над пътя",
-                "image": "belanica-priboi.jpg",
-                "coordinates": [
-                    42.4876183,
-                    22.9270694
-                ]
+                name: "Крън",
+                coordinates: [42.65417, 25.379904]
             },
-            speedLimit: 40 - 90,
-            distance: 8.4,
-            "active_since": "2025-10-5"
+            speedLimit: 90,
+            distance: 8.897,
+            "active_since": "2026-9-30"
+        },
+        {
+            id: "I-8",
+            name: "I-8 Ихтиман - Мирово",
+            startPoint: {
+                name: "Ихтиман",
+                coordinates: [42.460625, 23.8031]
+            },
+            endPoint: {
+                name: "Мирово",
+                coordinates: [42.379368, 23.876376]
+            },
+            speedLimit: 90,
+            distance: 11.472,
+            "active_since": "2026-7-29"
         },
         {
             id: "II-55",
@@ -753,31 +870,6 @@ const ROAD_TRACKS = {
             speedLimit: 90,
             distance: 13.2,
             "active_since": "2025-11-2"
-        },
-        {
-            id: "skorostna-tangentna",
-            name: "Северна скоростна тангента Чепинци - Илиянци",
-            startPoint: {
-                "name": "Чепинци",
-                "description": "Камерите са на метална конструкция над пътя",
-                "image": "chepinci.jpg",
-                "coordinates": [
-                    42.7653772,
-                    23.2968856
-                ]
-            },
-            endPoint: {
-                "name": "Илиянци",
-                "description": "Камерите са на метална конструкция над пътя",
-                "image": "ilianci.jpg",
-                "coordinates": [
-                    42.7195694,
-                    23.4005384
-                ]
-            },
-            speedLimit: 90,
-            distance: 10.278,
-            "active_since": "2025-9-6"
         }
     ],
 

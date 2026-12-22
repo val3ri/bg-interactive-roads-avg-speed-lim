@@ -101,6 +101,13 @@ const roadMarkers = new Map();
 const t = window.AppI18n ? window.AppI18n.t : (key) => key;
 const currentLanguage = window.AppI18n ? window.AppI18n.currentLanguage : 'bg';
 
+// Sections that are not enforced until they pass a metrological check
+const PENDING_COLOR = '#7f8c8d';
+
+function isPending(road) {
+    return road.status === 'pending';
+}
+
 const CYRILLIC_TO_LATIN = {
     'А': 'A', 'а': 'a',
     'Б': 'B', 'б': 'b',
@@ -154,7 +161,8 @@ function shouldUseEnglishDisplayNames() {
 }
 
 function transliterateBulgarian(text) {
-    return text.split('').map((char) => CYRILLIC_TO_LATIN[char] || char).join('');
+    return text.split('').map((char) => CYRILLIC_TO_LATIN[char] || char).join('')
+        .replace(/yaz\. (\S+)/, '$1 Reservoir');
 }
 
 function getPointDisplayName(point) {
@@ -179,6 +187,7 @@ function getRoadDisplayName(road) {
         .replace(/^AM Hemus/, 'A2 Hemus Motorway')
         .replace(/^AM Struma/, 'A3 Struma Motorway')
         .replace(/^AM Maritsa/, 'A4 Maritsa Motorway')
+        .replace(/^AM Evropa, Severna skorostna tangenta/, 'A6 Europe Motorway, Sofia Northern Bypass')
         .replace(/\btunel\b/g, 'tunnel');
 }
 
@@ -201,7 +210,7 @@ function createRoadControls(allRoads) {
             ${allRoads.map(road => `
                 <div class="control-item">
                     <input type="checkbox" id="road-${road.id}" checked>
-                    <label for="road-${road.id}">${getRoadDisplayName(road)} (${road.distance} ${t('controls.distanceUnit')})</label>
+                    <label for="road-${road.id}">${getRoadDisplayName(road)} (${road.distance} ${t('controls.distanceUnit')})${isPending(road) ? ` - ${t('controls.pending')}` : ''}</label>
                 </div>
             `).join('')}
         </div>
@@ -267,6 +276,10 @@ function createLegend() {
                     <span class="legend-stat-label">${t('legend.highwaysDistance')}</span>
                     <span class="legend-stat-value" id="highways-distance">-</span>
                 </div>
+                <div class="legend-stat">
+                    <span class="legend-stat-label">${t('legend.pendingCount')}</span>
+                    <span class="legend-stat-value" id="pending-count">-</span>
+                </div>
             </div>
             <hr style="margin: 0.8rem 0; border: none; border-top: 1px solid #e0e0e0;">
             <div class="legend-colors">
@@ -286,6 +299,12 @@ function createLegend() {
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <div style="width: 30px; height: 4px; background: #2980b9; border-radius: 2px;"></div>
                         <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.roads')}</span>
+                    </div>
+                </div>
+                <div class="legend-color-item">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 30px; border-top: 4px dashed ${PENDING_COLOR};"></div>
+                        <span style="font-size: 0.85rem; color: #2c3e50;">${t('legend.pending')}</span>
                     </div>
                 </div>
             </div>
@@ -369,9 +388,10 @@ function createIndividualRoadLayer(road, color, isNewest = false) {
 
     const polyline = createRoadPolyline(road, color, roadLayer, coordinates);
 
+    const markerType = isPending(road) ? 'pending' : (isHighway(road) ? 'highway' : 'mainRoad');
     const markers = [];
-    const startMarker = createPointMarker(road.startPoint, road.name, road.speedLimit >= 130 ? 'highway' : 'mainRoad', isNewest);
-    const endMarker = createPointMarker(road.endPoint, road.name, road.speedLimit >= 130 ? 'highway' : 'mainRoad', isNewest);
+    const startMarker = createPointMarker(road.startPoint, markerType, isNewest);
+    const endMarker = createPointMarker(road.endPoint, markerType, isNewest);
 
     startMarker.addTo(map);
     endMarker.addTo(map);
@@ -385,17 +405,18 @@ function createIndividualRoadLayer(road, color, isNewest = false) {
 }
 
 // Create point markers
-function createPointMarker(point, roadName, type, isNewest = false) {
-    const isHighway = type === 'highway';
+function createPointMarker(point, type, isNewest = false) {
     const pointDisplayName = getPointDisplayName(point);
     const pointDescription = getPointDisplayDescription(point);
     let backgroundColor;
 
     // Use red color for newest roads, otherwise use default colors
-    if (isNewest) {
+    if (type === 'pending') {
+        backgroundColor = PENDING_COLOR;
+    } else if (isNewest) {
         backgroundColor = '#FF0000'; // Red for newest roads
     } else {
-        backgroundColor = isHighway ? '#13d90cff' : '#2980b9';
+        backgroundColor = type === 'highway' ? '#13d90cff' : '#2980b9';
     }
 
     const marker = L.marker(point.coordinates, {
@@ -407,8 +428,15 @@ function createPointMarker(point, roadName, type, isNewest = false) {
         })
     });
 
-    const imageName = point.image;
-    const imagePath = getLocalAssetPath(`camera-images/${imageName}`);
+    // Newly added points may not have a camera photo or description yet
+    const imageHTML = point.image ? `
+                <div class="road-image">
+                    <img src="${getLocalAssetPath(`camera-images/${point.image}`)}" alt="${pointDisplayName}" />
+                </div>` : '';
+    const descriptionHTML = pointDescription ? `
+                <div class="coordinates">
+                    <strong>${pointDescription}</strong>
+                </div>` : '';
 
     const popupContent = `
         <div class="point-popup">
@@ -416,17 +444,10 @@ function createPointMarker(point, roadName, type, isNewest = false) {
                 <h3>${pointDisplayName}</h3>
             </div>
             
-            <div class="popup-body">
-                <div class="coordinates">
-                    <strong>${pointDescription ? `${pointDescription}` : ''}</strong>
-                </div>
-                
+            <div class="popup-body">${descriptionHTML}
                 <div class="coordinates">
                     <strong>${t('popup.coordinates')}</strong> ${point.coordinates[0].toFixed(4)}, ${point.coordinates[1].toFixed(4)}
-                </div>
-                <div class="road-image">
-                    <img src="${imagePath}" alt="${pointDisplayName}" />
-                </div>
+                </div>${imageHTML}
             </div>
         </div>
     `;
@@ -441,13 +462,23 @@ function createRoadPolyline(road, color, layer, coordinates) {
     const polyline = L.polyline(coordinates, {
         color: color,
         weight: 5,
-        opacity: 0.9
+        opacity: 0.9,
+        dashArray: isPending(road) ? '10 8' : null
     }).addTo(layer);
 
     const coordinateInfo = coordinates.length > 2 ? t('popup.exactGeometry') : t('popup.approximateGeometry');
     const roadDisplayName = getRoadDisplayName(road);
     const startPointName = getPointDisplayName(road.startPoint);
     const endPointName = getPointDisplayName(road.endPoint);
+
+    let statusText = '';
+    if (isPending(road)) {
+        statusText = t('popup.pending') + (road.statusReason ? ` (${t(`popup.statusReasons.${road.statusReason}`)})` : '');
+    } else if (road.pendingDirection) {
+        const from = getPointDisplayName({ name: road.pendingDirection.from });
+        const to = getPointDisplayName({ name: road.pendingDirection.to });
+        statusText = `${t('popup.pendingDirection')} ${from} → ${to}`;
+    }
 
     // Create popup content with consistent styling to match point popups
     const popupContent = `
@@ -458,9 +489,10 @@ function createRoadPolyline(road, color, layer, coordinates) {
             
             <div class="popup-body">
                 <div class="road-info-section">
+                    ${statusText ? `<p><strong>${t('popup.status')}</strong> ${statusText}</p>` : ''}
                     <p><strong>${t('popup.route')}</strong> ${startPointName} → ${endPointName}</p>
                     <p><strong>${t('popup.speedLimit')}</strong> <span class="speed-limit">${road.speedLimit} ${t('popup.speedUnit')}</span></p>
-                    <p><strong>${t('popup.roadType')}</strong> ${getRoadType(road.speedLimit)}</p>
+                    <p><strong>${t('popup.roadType')}</strong> ${getRoadType(road)}</p>
                     ${road.segment ? `<p><strong>${t('popup.segment')}</strong> ${road.segment}/2</p>` : ''}
                     <p><strong>${t('popup.distance')}</strong> ${road.distance} ${t('popup.distanceUnit')}</p>
                 </div>
@@ -477,10 +509,14 @@ function createRoadPolyline(road, color, layer, coordinates) {
     return polyline;
 }
 
-// Get road type based on speed limit
-function getRoadType(speedLimit) {
-    if (speedLimit >= 130) return t('popup.roadTypes.highway');
-    if (speedLimit >= 90) return t('popup.roadTypes.mainRoad');
+function isHighway(road) {
+    return window.RoadData.ROAD_TRACKS.highways.includes(road);
+}
+
+// Get road type based on the category the road is listed in
+function getRoadType(road) {
+    if (isHighway(road)) return t('popup.roadTypes.highway');
+    if (window.RoadData.ROAD_TRACKS.mainRoads.includes(road)) return t('popup.roadTypes.mainRoad');
     return t('popup.roadTypes.secondaryRoad');
 }
 
@@ -545,7 +581,7 @@ async function initializeBulgariaMap() {
     const allRoads = [...highways, ...mainRoads, ...secondaryRoads];
 
     // Find the most recent active_since date
-    const newestDate = findNewestActiveDate(allRoads);
+    const newestDate = findNewestActiveDate(allRoads.filter(road => !isPending(road)));
     console.log(t('console.newestActiveDate'), newestDate);
 
     // Create controls
@@ -560,7 +596,9 @@ async function initializeBulgariaMap() {
         let isNewest = false;
 
         // Check if this road has the newest active_since date
-        if (road.active_since && road.active_since === newestDate) {
+        if (isPending(road)) {
+            color = PENDING_COLOR;
+        } else if (road.active_since && road.active_since === newestDate) {
             color = '#FF0000'; // Red color for newest roads
             isNewest = true;
         } else {
@@ -604,18 +642,21 @@ async function initializeBulgariaMap() {
 // Function to update legend statistics
 function updateLegendStats() {
     const { ROAD_TRACKS } = window.RoadData;
+    const highways = ROAD_TRACKS.highways.filter(road => !isPending(road));
+    const mainRoads = ROAD_TRACKS.mainRoads.filter(road => !isPending(road));
 
     // Calculate highway statistics
-    const highwaysCount = ROAD_TRACKS.highways.length;
-    const highwaysDistance = ROAD_TRACKS.highways.reduce((sum, road) => sum + road.distance, 0);
+    const highwaysCount = highways.length;
+    const highwaysDistance = highways.reduce((sum, road) => sum + road.distance, 0);
 
     // Calculate main roads statistics  
-    const mainRoadsCount = ROAD_TRACKS.mainRoads.length;
-    const mainRoadsDistance = ROAD_TRACKS.mainRoads.reduce((sum, road) => sum + road.distance, 0);
+    const mainRoadsCount = mainRoads.length;
+    const mainRoadsDistance = mainRoads.reduce((sum, road) => sum + road.distance, 0);
 
     // Update DOM elements
     document.getElementById('highways-count').textContent = highwaysCount;
     document.getElementById('highways-distance').textContent = highwaysDistance.toFixed(2) + ' ' + t('controls.distanceUnit');
+    document.getElementById('pending-count').textContent = Object.values(ROAD_TRACKS).flat().filter(isPending).length;
     document.getElementById('main-roads-count').textContent = mainRoadsCount;
     document.getElementById('main-roads-distance').textContent = mainRoadsDistance.toFixed(2) + ' ' + t('controls.distanceUnit');
 }

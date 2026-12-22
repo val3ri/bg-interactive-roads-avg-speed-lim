@@ -9,7 +9,7 @@ window.AppLocales.en = {
         ogLocale: 'en_US'
     },
     header: {
-        title: 'Average Speed Camera Sections in Bulgaria (as of 25.08.2026)',
+        title: 'Average Speed Camera Sections in Bulgaria (as of 22.12.2026)',
         fines: '💰 Fines',
         statistics: '📊 Statistics',
         about: 'ℹ️ About the map'
@@ -39,7 +39,8 @@ window.AppLocales.en = {
     },
     controls: {
         title: 'Average speed sections',
-        distanceUnit: 'km'
+        distanceUnit: 'km',
+        pending: 'awaiting check'
     },
     legend: {
         title: '📊 Statistics & Legend',
@@ -49,9 +50,17 @@ window.AppLocales.en = {
         highwaysDistance: 'Motorway km:',
         newestRoads: 'New sections',
         highways: 'Motorways',
-        roads: 'Roads'
+        roads: 'Roads',
+        pendingCount: 'Awaiting check:',
+        pending: 'Awaiting metrological check'
     },
     popup: {
+        status: 'Status:',
+        pending: 'Not active, awaiting a follow-up metrological check',
+        pendingDirection: 'Direction awaiting a metrological check:',
+        statusReasons: {
+            roadworks: 'road under repair'
+        },
         coordinates: 'Coordinates:',
         route: 'Route:',
         speedLimit: 'Speed limit:',
@@ -99,7 +108,7 @@ window.AppLocales.en = {
             featurePopups: 'Detailed popups with information about each road section',
             featureCameras: 'Information about where the toll cameras are located',
             noteTitle: '📝 Note',
-            noteText: 'This project is for informational purposes. Please follow speed limits everywhere, not only in marked sections. The data shows the Bulgarian road sections current as of 25.08.2026 that are monitored for average speed violations.',
+            noteText: 'This project is for informational purposes. Please follow speed limits everywhere, not only in marked sections. The data shows the Bulgarian road sections current as of 22.12.2026 that are monitored for average speed violations.',
             usefulLinks: '💡 Useful links:',
             finesLink: 'Average speed fines',
             finesLinkDescription: 'complete table of fines and sanctions',
