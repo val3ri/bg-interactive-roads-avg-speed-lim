@@ -34781,7 +34781,7 @@ const ROAD_TRACKS = {
           23.876376
         ]
       },
-      "speedLimit": 90,
+      "speedLimit": 140,
       "distance": 11.472,
       "active_since": "2026-7-29",
       "added_on": "2026-12-22",
